@@ -75,19 +75,28 @@ Given that SCOPE is a **B.Tech final-year major project**, you must balance **ac
 ```
                                       DECISION MATRIX FOR SCOPE
                                       
-  Deadline Pressure        Budget Available?       Recommended Venue                   Review Time
+  Target / Prestige        Budget Available?       Recommended Venue                   Review Time
   ─────────────────────────────────────────────────────────────────────────────────────────────────
-  Low (> 4 months)         Zero ($0 Free)          Springer PPNA (Top Recommendation)  8–12 weeks
-  Medium (2–3 months)      Zero ($0 Free)          Springer SN Computer Science        6–8 weeks
-  High (< 6 weeks)         Yes (~$2,160 USD)       IEEE Access (Rapid Binary Decision) 4–6 weeks
-  High (< 6 weeks)         Student Reg (~₹6,000)   Top IEEE Scopus Conference (India)  4–6 weeks
+  Elite Q1 Archival        Zero ($0 Free)          Springer Cluster Computing (Top Q1) 8–12 weeks
+  Domain Q2 Specific       Zero ($0 Free)          Springer PPNA                       8–12 weeks
+  General Q2/Q3 Track      Zero ($0 Free)          Springer SN Computer Science        6–8 weeks
+  Rapid Open Access        Yes (~$2,160 USD)       IEEE Access (Rapid Binary Decision) 4–6 weeks
+  College Deadline Focus   Student Reg (~₹6,000)   Top IEEE Scopus Conference (India)  4–6 weeks
 ```
 
-### 1. Springer — *Peer-to-Peer Networking and Applications (PPNA)* ⭐ **(Top Recommendation)**
-*   **Why SCOPE Fits:** It is the only international journal exclusively dedicated to peer-to-peer paradigms, overlay networks, and decentralized incentive mechanisms. Reviewers will directly appreciate the OODA loop, core-periphery emergence, and the Proof-of-Throughput ($\delta$) term.
+### 1. Springer — *Cluster Computing: The Journal of Networks, Software Tools and Applications* 🏆 **(Top Q1 Recommendation)**
+*   **Why SCOPE Fits:** High-performance distributed computing (HPDC) and distributed network applications. Reviewers actively look for physical distributed systems and empirical prototypes — SCOPE's **75-node Docker swarm testbed communicating over raw TCP sockets** combined with game-theoretic convergence analysis is directly within scope.
+*   **Indexing:** SCIE (Web of Science), Scopus, UGC-CARE Group II.
+*   **Quartile & Impact Factor:** **Q1** (Both Clarivate JCR & Scopus SJR) | Impact Factor: **~5.5** | CiteScore: **8.4**.
+*   **Publication Cost:** **100% Free ($0)** under the standard **Subscription Track** (select *"Subscription / Traditional Publishing"* in Springer Editorial Manager).
+*   **Review Speed:** ~8–12 weeks for first round decision.
+*   **Editor-in-Chief:** Prof. Yaser Jararweh.
+
+### 2. Springer — *Peer-to-Peer Networking and Applications (PPNA)*
+*   **Why SCOPE Fits:** Dedicated exclusively to peer-to-peer paradigms, overlay networks, and decentralized incentive mechanisms.
 *   **Indexing:** SCIE (Web of Science), Scopus, UGC-CARE Group II.
 *   **Quartile & Impact Factor:** **Q2** | Impact Factor: **3.2** | CiteScore: **5.6**.
-*   **Publication Cost:** **100% Free ($0)** under the standard **Subscription Track** (select *"Subscription / Traditional Publishing"* during final submission; do NOT select Open Choice unless you have funding).
+*   **Publication Cost:** **100% Free ($0)** under the standard **Subscription Track**.
 *   **Review Speed:** ~8–12 weeks for first decision.
 
 ### 2. Springer — *SN Computer Science*

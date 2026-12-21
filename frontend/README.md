@@ -1,6 +1,6 @@
 # SCOPE: Command & Control (C2) Web Dashboard
 
-The **SCOPE Web Dashboard** is a real-time, interactive Command & Control (C2) interface built for visualizing and orchestrating both the **Phase 2 Mathematical Simulation** and the **Phase 3 Physical Docker Swarm**.
+The **SCOPE Web Dashboard** is a real-time, interactive Command & Control (C2) interface built for visualizing and orchestrating the **Phase 4 Multi-Scale Simulation** and the **Physical Docker Swarm (75–150 Containers)**.
 
 ---
 
@@ -19,21 +19,21 @@ The **SCOPE Web Dashboard** is a real-time, interactive Command & Control (C2) i
 
 The dashboard is structured into two dedicated operator views:
 
-### 1. Simulation Dashboard (`/` or `/simulation`) — Phase 2 Engine
+### 1. Simulation Dashboard (`/` or `/simulation`) — Phase 4 Simulation Engine
 Connects to the Python Flask mathematical simulation engine running on port 5001 (`app.py`):
 *   **Real-Time Parameter Sliders:** Dynamically adjust $\alpha$ (Centrality Benefit), $\beta$ (Connection Cost), $\gamma$ (Social Similarity), and **$\delta$ (Proof-of-Throughput reward)** to observe emergent topology rewiring live.
 *   **Adjacency Matrix Heatmap:** Live 2D array representation showing the emergence of the dense Core Hub in the top-left quadrant.
 *   **Evolutionary Time-Series:** Live line charts tracking the decay of Average Path Length (APL) and exponential growth of the Clustering Coefficient across simulation ticks.
 *   **Historical CSV Telemetry Export:** Fetch simulation step telemetry via `GET /api/results/export` for spreadsheet or LaTeX plotting.
-*   **Journal Manuscript Assets (Member 2 Deliverables):** Publication-ready LaTeX markdown sections are available in [`docs/paper/`](file:///Users/mayankchauhan/Documents/SCOPE/docs/paper/) and vector graphics (`.pdf` / `.png`) in [`results/figures/`](file:///Users/mayankchauhan/Documents/SCOPE/results/figures/).
+*   **Journal Manuscript Assets:** High-resolution vector figures (`.pdf` / `.png`) in [`Springer_Paper/figures/`](file:///Users/mayankchauhan/Documents/SCOPE/Springer_Paper/figures/) and camera-ready LaTeX bundle in [`Springer_Paper/`](file:///Users/mayankchauhan/Documents/SCOPE/Springer_Paper/).
 
-### 2. Network Dashboard (`/network`) — Phase 3 Physical Swarm
+### 2. Network Dashboard (`/network`) — Physical Swarm (75–150 Nodes)
 Connects to the C2 Tracker service running on port 5002 (`tracker.py`):
-*   **Physical Swarm Force Graph:** Renders up to 75+ isolated Docker containers and their active physical TCP socket connections in real time.
+*   **Physical Swarm Force Graph:** Renders isolated Docker containers (75–150 peers) and their active physical TCP socket connections in real time.
 *   **Node Inspector Panel:** Click any node in the canvas to view container metrics: physical container IP, degree, current bandwidth allocation, packet throughput, and defector state.
 *   **Live P2P File Transfer:** Select a Source container and a Target container, click "Execute Transfer", and watch the packet trace traverse the physical TCP mesh hop-by-hop.
-*   **Dynamic Adversarial Controls:** Click on any node to toggle its Defector status on-the-fly (turning an honest node into a Sybil Black Hole).
-*   **Churn Resilience (Node Termination):** Send a `CONTROL_SHUTDOWN` command to kill a specific Docker container mid-simulation and observe honest nodes self-healing the topology.
+*   **Dynamic Adversarial Controls:** Click on any node to toggle its Defector status on-the-fly (turning an honest node into an adversary that drops packets).
+*   **Churn Resilience (Node Termination):** Send a `CONTROL_SHUTDOWN` command to kill a specific Docker container mid-simulation and observe honest nodes self-healing the topology in sub-second time ($0.38\text{s} - 0.75\text{s}$).
 
 ---
 

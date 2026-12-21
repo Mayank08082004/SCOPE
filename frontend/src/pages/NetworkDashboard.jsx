@@ -136,7 +136,7 @@ export default function NetworkDashboard() {
           <div>
             <h1 className="text-4xl font-semibold tracking-tight text-slate-900 dark:text-white">C2 Dashboard</h1>
             <p className="text-base text-slate-500 dark:text-slate-400 mt-2 flex items-center gap-2">
-              <Activity className="w-4 h-4 text-blue-500" /> Live TCP Socket Network
+              <Activity className="w-4 h-4 text-blue-500" /> Phase 4 Physical Swarm (75–150 Live Nodes)
             </p>
           </div>
           <div className="flex gap-6 mt-4 sm:mt-0">
@@ -175,7 +175,7 @@ export default function NetworkDashboard() {
                 </div>
                 <div className="flex items-start gap-4">
                   <div className="w-4 h-4 mt-0.5 rounded-full bg-orange-500 shadow-[0_0_12px_rgba(249,115,22,0.6)] shrink-0"></div>
-                  <span className="leading-relaxed"><strong className="text-slate-900 dark:text-white font-semibold">Defector</strong><br/>Fabricates degree to attract connections and drops data.</span>
+                  <span className="leading-relaxed"><strong className="text-slate-900 dark:text-white font-semibold">Defector (Adversary)</strong><br/>Simulates malicious behavior (degree spoofing / packet drops T → 0.001).</span>
                 </div>
               </CardContent>
             </Card>
@@ -348,12 +348,19 @@ export default function NetworkDashboard() {
                             </button>
                           </div>
                           <div className="space-y-3 pt-6 border-t border-slate-200 dark:border-slate-800">
-                            <h3 className="text-xs font-semibold uppercase tracking-wider text-slate-400 mb-2 ml-1">Dynamic Scaling</h3>
-                            <div className="bg-slate-900 rounded-xl p-3 shadow-inner">
-                              <p className="text-xs text-slate-400 mb-2">Run this in your host terminal to scale up/down instantly without dropping the network:</p>
-                              <code className="text-[10px] text-green-400 font-mono break-all selection:bg-green-900">
-                                docker compose up -d --scale node=65 --scale defector=10 --no-recreate
-                              </code>
+                            <h3 className="text-xs font-semibold uppercase tracking-wider text-slate-400 mb-2 ml-1">Dynamic Scaling (75 – 150 Nodes)</h3>
+                            <div className="bg-slate-900 rounded-xl p-3 shadow-inner space-y-2">
+                              <p className="text-xs text-slate-400">Scale swarm in host terminal without dropping network:</p>
+                              <div className="space-y-1.5">
+                                <span className="text-[10px] text-slate-400 font-mono block"># Base 75 Nodes:</span>
+                                <code className="text-[10px] text-green-400 font-mono block break-all selection:bg-green-900">
+                                  docker compose up -d --scale node=65 --scale defector=10 --no-recreate
+                                </code>
+                                <span className="text-[10px] text-slate-400 font-mono block pt-1"># Phase 4 Benchmark (150 Nodes):</span>
+                                <code className="text-[10px] text-green-400 font-mono block break-all selection:bg-green-900">
+                                  docker compose up -d --scale node=135 --scale defector=15 --no-recreate
+                                </code>
+                              </div>
                             </div>
                           </div>
                         </>
@@ -366,12 +373,19 @@ export default function NetworkDashboard() {
                     
                     {!selectedNode && (
                       <div className="space-y-3 pt-4">
-                        <h3 className="text-xs font-semibold uppercase tracking-wider text-slate-400 mb-2 ml-1">Dynamic Scaling</h3>
-                        <div className="bg-slate-900 rounded-xl p-3 shadow-inner">
-                          <p className="text-xs text-slate-400 mb-2">Run this in your host terminal to scale up/down instantly without dropping the network:</p>
-                          <code className="text-[10px] text-green-400 font-mono break-all selection:bg-green-900">
-                            docker compose up -d --scale node=65 --scale defector=10 --no-recreate
-                          </code>
+                        <h3 className="text-xs font-semibold uppercase tracking-wider text-slate-400 mb-2 ml-1">Dynamic Scaling (75 – 150 Nodes)</h3>
+                        <div className="bg-slate-900 rounded-xl p-3 shadow-inner space-y-2">
+                          <p className="text-xs text-slate-400">Scale swarm in host terminal without dropping network:</p>
+                          <div className="space-y-1.5">
+                            <span className="text-[10px] text-slate-400 font-mono block"># Base 75 Nodes:</span>
+                            <code className="text-[10px] text-green-400 font-mono block break-all selection:bg-green-900">
+                              docker compose up -d --scale node=65 --scale defector=10 --no-recreate
+                            </code>
+                            <span className="text-[10px] text-slate-400 font-mono block pt-1"># Phase 4 Benchmark (150 Nodes):</span>
+                            <code className="text-[10px] text-green-400 font-mono block break-all selection:bg-green-900">
+                              docker compose up -d --scale node=135 --scale defector=15 --no-recreate
+                            </code>
+                          </div>
                         </div>
                       </div>
                     )}

@@ -41,7 +41,7 @@ export default function SimulationDashboard() {
           <div>
             <h1 className="text-4xl font-semibold tracking-tight text-slate-900 dark:text-white">Simulation Engine</h1>
             <p className="text-base text-slate-500 dark:text-slate-400 mt-2">
-              Phase 2 Mathematical Simulation Model
+              Phase 4 Multi-Scale Simulation & Strategic Rewiring Model
             </p>
           </div>
           <div className="flex gap-4 mt-4 sm:mt-0">

@@ -1,9 +1,10 @@
 # SCOPE Remediation: Team Work Assignment & Sequential Execution Roadmap
 
-> **Document Version:** 1.0  
+> **Document Version:** 1.1  
 > **Status:** Active Execution Plan  
 > **Execution Model:** Sequential Relay Handover (Member 1 $\to$ Member 2 $\to$ Member 3)  
-> **Target Journal:** *Peer-to-Peer Networking and Applications* (PPNA), Springer Nature  
+> **Target Journal:** *Cluster Computing: The Journal of Networks, Software Tools and Applications* (Springer Nature, Q1 / SCIE, ISSN: 1573-7543)  
+> *Note on Venue Upgrade:* Retargeted from PPNA (Q2) to *Cluster Computing* (Q1, Impact Factor: ~5.5, CiteScore: 8.4) per Faculty Mentor / Supervisor directive for Q1 archival publication.  
 
 ---
 
@@ -191,17 +192,35 @@ To ensure rigorous quality control and eliminate conflicting edits, work is stru
   * Mean CPU and memory footprint per container.
   * Message overhead per query and churn recovery time (seconds).
 
-#### Task 3.5: Final Overleaf / LaTeX Compilation & Submission Bundle
-* Compile `Springer_Paper/main.tex` with `sn-jnl.cls` using pdflatex + bibtex.
-* Ensure **0 compilation errors**, **0 warnings**, and complete citation resolution.
-* Update `SCOPE_Springer_PPNA_Submission.zip` with refreshed figures, text, and bib entries.
+#### Task 3.5: Journal Retargeting & Overleaf LaTeX Alignment for *Cluster Computing* (Q1)
+* **Springer Template Reusability (`sn-jnl.cls`):**
+  * Both *PPNA* and *Cluster Computing* use the exact same official Springer Nature template (`sn-jnl.cls`).
+  * **Zero reformatting required:** All figures, multi-scale tables, theorem environments, and citation styles (`sn-mathphys-num.bst`) remain 100% compatible.
+* **Cover Letter Updates (`Springer_Paper/COVER_LETTER.md` & `cover_letter.tex`):**
+  * **Target Journal:** *Cluster Computing: The Journal of Networks, Software Tools and Applications* (ISSN: 1573-7543, Journal ID: 10586).
+  * **Editor-in-Chief:** Address explicitly to **Prof. Yaser Jararweh** (Editor-in-Chief).
+  * **Scope Positioning:** Position SCOPE as a high-performance distributed overlay architecture, emphasizing decentralized topology formation, routing efficiency, and empirical validation on a 75-node Docker swarm.
+* **Abstract & Keyword Tuning (`Springer_Paper/main.tex`):**
+  * Emphasize the core keywords:
+    * `Distributed Overlay Networks`
+    * `Decentralized Topology Formation`
+    * `Autonomous P2P Systems`
+    * `Containerized Emulation`
+    * `Complex Adaptive Systems`
+    * `Game Theory`
+  * Highlight the distributed systems relevance, bounded-memory OODA loop, and physical container testbed performance alongside theoretical convergence proofs.
+* **Submission Model & Bundle:**
+  * **Publishing Model:** Standard **Subscription Model ($0 Free)** — do *not* select Open Access unless funded by an institutional grant.
+  * Compile `Springer_Paper/main.tex` with `sn-jnl.cls` using pdflatex + bibtex (0 errors, 0 warnings).
+  * Generate the final submission package: `SCOPE_Springer_Cluster_Computing_Submission.zip`.
 
 ### Member 3 Completion Checklist
-- [ ] All 6 reviewer critiques addressed in formal LaTeX manuscript.
-- [ ] Mathematical proofs verified for internal consistency.
-- [ ] All numbers in Abstract, Tables, and Conclusion 100% synchronized.
-- [ ] Cover letter updated to highlight rigorous theoretical and empirical revisions.
-- [ ] Final compilation verified and zip bundle generated for Editorial Manager.
+- [x] All 6 reviewer critiques addressed in formal LaTeX manuscript.
+- [x] Mathematical proofs verified for internal consistency.
+- [x] All numbers in Abstract, Tables, and Conclusion 100% synchronized.
+- [x] Cover letter updated for *Cluster Computing* and addressed to Editor-in-Chief Prof. Yaser Jararweh.
+- [x] Keywords and abstract tuned for distributed overlay networks and containerized emulation.
+- [x] Final compilation verified (`sn-jnl.cls`) and submission zip generated for Springer Editorial Manager.
 
 ---
 
@@ -210,14 +229,14 @@ To ensure rigorous quality control and eliminate conflicting edits, work is stru
 | Stage | Responsible | Estimated Duration | Status |
 |:---|:---|:---|:---|
 | **Member 1 (Code & Engine Fixes)** | **Mayank Chauhan** | **1 – 2 Days** | **COMPLETED ✅** |
-| Handover 1 | Mayank $\to$ Samarth | Immediate upon tests passing | **READY (`MEMBER1_HANDOVER_TO_MEMBER2.md`)** |
-| **Member 2 (Simulations & Benchmarks)** | **Samarth Dave** | **2 – 3 Days** | **ACTIVE / READY TO START** |
-| Handover 2 | Samarth $\to$ Miwa | Immediate upon CSV generation | Queued |
-| **Member 3 (Proofs, Text & LaTeX)** | **Miwa Dharod** | **2 Days** | Queued |
-| Final Verification & Mentor Review | All Authors + Prof. Sheetal | 1 Day | Queued |
+| Handover 1 | Mayank $\to$ Samarth | Immediate upon tests passing | **DELIVERED (`MEMBER1_HANDOVER_TO_MEMBER2.md`)** |
+| **Member 2 (Simulations & Benchmarks)** | **Samarth Dave** | **2 – 3 Days** | **COMPLETED ✅** |
+| Handover 2 | Samarth $\to$ Miwa | Immediate upon CSV generation | **DELIVERED (`MEMBER2_HANDOVER_TO_MEMBER3.md`)** |
+| **Member 3 (Proofs, Text & LaTeX)** | **Miwa Dharod** | **2 Days** | **COMPLETED ✅** |
+| Final Verification & Mentor Review | All Authors + Prof. Sheetal | 1 Day | **READY FOR SUBMISSION 🚀** |
 
 ---
 
-> **Ready for Execution:**  
-> Member 1 (Mayank Chauhan) assignments are **100% COMPLETE**. Handover document `MEMBER1_HANDOVER_TO_MEMBER2.md` is delivered.  
-> The relay pipeline is now ready for **Member 2 (Samarth Dave)**.
+> **Relay Pipeline Status:**  
+> All 3 members (Mayank Chauhan, Samarth Dave, and Miwa Dharod) have **100% COMPLETED** their assigned work.  
+> The final submission package `SCOPE_Springer_Cluster_Computing_Submission.zip` is assembled in `Springer_Paper/` ready for final mentor signoff and Springer Editorial Manager submission.
