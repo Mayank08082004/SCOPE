@@ -1,0 +1,284 @@
+% Supplemental Material for IEEE/ACM Transactions on Networking
+\documentclass[journal]{IEEEtran}
+
+\usepackage[T1]{fontenc}
+\ifdefined\pdfgentounicode
+  \input{glyphtounicode}
+  \pdfgentounicode=1
+\fi
+\usepackage{cite}
+\usepackage{graphicx}
+\graphicspath{{figures/}{./}}
+\usepackage{amsmath,amssymb,amsfonts}
+\interdisplaylinepenalty=2500
+\let\proof\relax
+\let\endproof\relax
+\usepackage{amsthm}
+\usepackage{xcolor}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{makecell}
+\usepackage{placeins}
+\usepackage{url}
+\usepackage[hidelinks,unicode]{hyperref}
+
+\renewcommand{\thesection}{S-\Roman{section}}
+\renewcommand{\thesubsection}{S-\Roman{section}.\Alph{subsection}}
+\renewcommand{\thetable}{S-\Roman{table}}
+\renewcommand{\thefigure}{S-\arabic{figure}}
+\renewcommand{\theequation}{S-\arabic{equation}}
+
+\theoremstyle{plain}
+\newtheorem{theorem}{Theorem}
+\newtheorem{proposition}{Proposition}
+\newtheorem{lemma}{Lemma}
+\renewcommand{\thetheorem}{S-\arabic{theorem}}
+\renewcommand{\theproposition}{S-\arabic{proposition}}
+\renewcommand{\thelemma}{S-\arabic{lemma}}
+
+\begin{document}
+
+\title{Supplemental Material: SCOPE: A Strategic Centrality-Driven Topology Optimization Framework for Adaptive Peer-to-Peer Network Evolution}
+
+\author{Mayank~Chauhan,
+        Samarth~Dave,
+        Miwa~Dharod,
+        Sheetal~Chaudhari,
+        and~Renuka~Pawar%
+\thanks{M.~Chauhan, S.~Dave, and M.~Dharod are with the Department of Computer Engineering, and S.~Chaudhari and R.~Pawar are with the Department of Computer Science and Engineering, Sardar Patel Institute of Technology, Mumbai 400058, India (e-mail: \{mayank.chauhan23, samarth.dave23, miwa.dharod23\}@spit.ac.in; \{sheetal\_chaudhari, renuka\_pawar\}@spit.ac.in).}}
+
+\markboth{Supplemental Material -- IEEE/ACM Transactions on Networking}%
+{Chauhan \MakeLowercase{\textit{et al.}}: Supplemental Material for SCOPE}
+
+\maketitle
+
+\section{Formal Convergence Proofs and Structural Bounds}
+
+This section provides complete derivations for the analytical results summarized in Section~IV of the main manuscript. Throughout, peer $i$'s partner utility over an undirected overlay $G = (V, E) \in \mathcal{G}_N$ ($N < \infty$) is
+\begin{equation}
+\begin{aligned}
+    U_i(j) &= \alpha \left[ \ln(1 + k_j) + \omega_B B_j^{\mathrm{norm}} \right]
+            - \beta \cdot \frac{k_i}{k_0} \\
+           &\quad + \gamma \cdot S_{ij} + \delta \cdot T_{ij},
+\end{aligned}
+\label{eq:sup_utility}
+\end{equation}
+with hysteresis acceptance rule
+\begin{equation}
+    U_i(k^*) - U_i(j^*) > \epsilon \cdot \max\bigl(0.01,\, |U_i(j^*)|\bigr),
+    \quad \epsilon = 0.10.
+\label{eq:sup_hysteresis}
+\end{equation}
+
+\subsection{Compactness and Uniform Utility Bounds}
+
+\begin{lemma}[Utility Bounds]
+For any overlay configuration $G \in \mathcal{G}_N$ with $N < \infty$ and any pair $(i, j)$, the utility $U_i(j)$ lies in the compact interval $[U_{\min}, U_{\max}]$, where
+\begin{equation}
+\begin{aligned}
+    U_{\min} &= -\beta\,\frac{N-1}{k_0} + \delta\,\epsilon_T, \\
+    U_{\max} &= \alpha \left[ \ln N + \omega_B \right] + \gamma + \delta .
+\end{aligned}
+\end{equation}
+\label{lem:sup_compact_utility}
+\end{lemma}
+
+\begin{proof}
+Consider the four terms of Eq.~\eqref{eq:sup_utility}:
+\begin{enumerate}
+    \item \emph{Centrality Benefit:} Since $k_j \in [0, N-1]$ and $B_j^{\mathrm{norm}} \in [0, 1]$, the term satisfies $0 \leq \alpha [\ln(1 + k_j) + \omega_B B_j^{\mathrm{norm}}] \leq \alpha [\ln N + \omega_B]$.
+    \item \emph{Maintenance Cost:} Since $k_i \in [0, N-1]$ and $k_0 = 10$, the penalty satisfies $0 \leq \beta k_i / k_0 \leq \beta (N-1)/k_0$.
+    \item \emph{Social Clustering:} Jaccard similarity satisfies $0 \leq S_{ij} \leq 1$.
+    \item \emph{Proof-of-Throughput:} By definition, $0 < \epsilon_T \leq T_{ij} \leq 1$.
+\end{enumerate}
+Taking the least favorable value of each term gives $U_{\min}$ (maximum cost, zero centrality and similarity, minimum throughput) and the most favorable gives $U_{\max}$ (zero cost). Both are finite because $N < \infty$. Note that $U_{\min}$ may be negative because the maintenance cost does not depend on the partner.
+\end{proof}
+
+\subsection{Hysteresis Barrier and Finite Improving Sequences}
+
+Because $U_{\min}$ may be negative, the hysteresis rule of Eq.~\eqref{eq:sup_hysteresis} is applied on an absolute scale. A swap $(j^*, k^*)$ is executed only if $\Delta U_i = U_i(k^*) - U_i(j^*) > \epsilon\max(0.01,|U_i(j^*)|)$, so every executed swap yields a uniform minimum gain
+\begin{equation}
+    \Delta U_i > \Delta_{\min} \equiv \epsilon \times 0.01 = 10^{-3} .
+\end{equation}
+
+\begin{lemma}[Bounded Number of Improving Swaps]
+\label{lem:sup_acyclicity}
+Evaluate each agent's utility on a fixed snapshot of the partner-side quantities ($k_j$, $B_j^{\mathrm{norm}}$, $S_{ij}$, $T_{ij}$) during a decision. Then a single agent can execute at most
+\begin{equation}
+    \frac{U_{\max} - U_{\min}}{\Delta_{\min}}
+\end{equation}
+consecutive strictly improving swaps before no profitable swap remains. Moreover, a swap and its reversal cannot both clear the hysteresis barrier on the same snapshot.
+\end{lemma}
+
+\begin{proof}
+Each executed swap raises the agent's link utility by more than $\Delta_{\min}$, and the utility is bounded in $[U_{\min}, U_{\max}]$ (Lemma~\ref{lem:sup_compact_utility}), so an increasing sequence with increments above $\Delta_{\min}$ has at most the stated number of terms. For the second claim, suppose swapping $j$ for $k$ and then $k$ for $j$ both cleared the barrier on one snapshot. Then $U_i(k) - U_i(j) > \Delta_{\min}$ and $U_i(j) - U_i(k) > \Delta_{\min}$, whose sum gives $0 > 2\Delta_{\min}$, a contradiction.
+\end{proof}
+
+\begin{proof}[Proof of Theorem 1 (Quasi-Static $\epsilon$-Nash Convergence)]
+By Lemma~\ref{lem:sup_acyclicity}, improving swaps cannot continue indefinitely for any agent, and no swap can be immediately undone. The configuration space $\mathcal{G}_N$ is finite and every transition strictly raises the acting agent's utility by at least $\Delta_{\min}$, so under the quasi-static evaluation assumption the reachable transition digraph contains no directed cycle and every trajectory terminates in an absorbing state $G^*$. At $G^*$, no agent has a candidate swap satisfying Eq.~\eqref{eq:sup_hysteresis}, which satisfies the definition of a pure-strategy $\epsilon$-Nash equilibrium.
+\end{proof}
+
+\subsection{Hub Degree Saturation Ceiling}
+
+\begin{proposition}[Equilibrium Degree Ceiling]
+Under linear link maintenance cost $\beta (k_i / k_0)$, the maximum equilibrium degree $k_{\max}$ of any hub node in the overlay is bounded by:
+\begin{equation}
+    k_{\max} \leq k_0 \cdot \frac{\alpha}{\beta} \cdot \left[ 1 + \frac{\gamma + \delta}{\alpha} \right] .
+\end{equation}
+\label{prop:sup_degree_ceiling}
+\end{proposition}
+
+\begin{proof}
+Consider a hub peer $h$ with degree $k_h$. For $h$ to accept or maintain a marginal connection with an additional peripheral peer $p$, the benefit derived by $h$ must exceed its cost of maintaining that link. The maintenance cost per link at degree $k_h$ is $\beta k_h / k_0$. The maximum utility that a peripheral peer $p$ can provide to $h$ is bounded by the non-cost terms (since $k_p$ is small):
+\begin{equation}
+\begin{aligned}
+    \alpha \ln(1 + k_p) &+ \omega_B\alpha B_p^{\mathrm{norm}} \\
+    &+ \gamma S_{hp} + \delta T_{hp} \leq \alpha + \gamma + \delta ,
+\end{aligned}
+\end{equation}
+where we use $\ln(1+k_p) \leq 1$ for peripheral degrees and absorb the small betweenness term. For the connection to remain stable at equilibrium, the benefit must offset the normalized maintenance cost:
+\begin{equation}
+\begin{aligned}
+    \frac{\beta k_h}{k_0} &\leq \alpha + \gamma + \delta \\
+    &\implies k_h \leq k_0 \cdot \frac{\alpha + \gamma + \delta}{\beta} .
+\end{aligned}
+\end{equation}
+Factoring out $\alpha / \beta$ yields the stated bound. For the calibrated configuration ($\alpha = 2.0, \beta = 0.6, k_0 = 10, \gamma = 1.0, \delta = 0.3$):
+\begin{equation}
+\begin{aligned}
+    k_{\max} &\leq 10 \cdot \frac{2.0}{0.6} \cdot \left( 1 + \frac{1.3}{2.0} \right) \\
+             &\approx 33.3 \times 1.65 \approx 55 \text{ links.}
+\end{aligned}
+\end{equation}
+This bound prevents the network from collapsing into a centralized star topology and shows that the core tier remains decentralized and bounded.
+\end{proof}
+
+\subsection{Proof-of-Throughput Incentive Bound}
+
+\begin{theorem}[Throughput Incentive Upper Bound]
+The maximum utility gain achievable by an honest peer $i$ selecting an authentic peer $j$ over an adversarial defector $j^{\mathrm{def}}$ purely through the Proof-of-Throughput term is strictly bounded by:
+\begin{equation}
+    \Delta U_i^{\delta} < \delta \cdot (1 - \epsilon_T) .
+\end{equation}
+\label{thm:sup_delta_bound}
+\end{theorem}
+
+\begin{proof}
+By system definition, the historical throughput delivered by an honest hub $j$ with degree $k_j$ is given by the logistic function $T_{ij} = \sigma(0.5(k_j - 10)) \in (0,1)$ (where $\sigma(x) = (1 + e^{-x})^{-1}$), while a detected defector $j^{\mathrm{def}}$ delivers $T_{ij^{\mathrm{def}}} = \epsilon_T = 0.001$. The marginal throughput differential is
+\begin{equation}
+\begin{aligned}
+    \Delta T &= T_{ij} - T_{ij^{\mathrm{def}}} = \sigma(0.5(k_j - 10)) - 0.001 \\
+             &< 1 - 0.001 = 0.999 .
+\end{aligned}
+\end{equation}
+Multiplying by the weight parameter $\delta$ yields
+\begin{equation}
+    \Delta U_i^{\delta} = \delta \cdot \Delta T < 0.999 \cdot \delta < \delta .
+\end{equation}
+Hence, for our baseline calibration $\delta = 0.3$, the maximum throughput utility incentive is strictly bounded above by $0.3$ utility units.
+\end{proof}
+
+\section{Extended Architecture and Topology Evolution Visualizations}
+
+Figs.~\ref{fig:sup_peer_block}, \ref{fig:sup_technology_stack}, and \ref{fig:sup_core_periphery} complement Section~III and Section~V of the main paper by detailing the internal peer control stack, the containerized prototype runtime stack, and a visual snapshot of the emergent core--periphery hierarchy.
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.85\textwidth,height=0.28\textheight,keepaspectratio]{Fig2.png}
+\caption{Internal Functional Architecture of an Autonomous SCOPE Peer}
+\label{fig:sup_peer_block}
+\end{figure*}
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.85\textwidth,height=0.28\textheight,keepaspectratio]{Fig3.png}
+\caption{System Implementation Architecture and Containerized Prototype Technology Stack}
+\label{fig:sup_technology_stack}
+\end{figure*}
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.85\textwidth,height=0.28\textheight,keepaspectratio]{Fig4.png}
+\caption{Visual Evolution of the Nested Core--Periphery Overlay Topology from an Initial Erd\H{o}s--R{\'e}nyi Random Graph}
+\label{fig:sup_core_periphery}
+\end{figure*}
+
+\FloatBarrier
+
+\section{Complete Tier 1 Parameter Ablation Tables (\texorpdfstring{$N=300$}{N=300})}
+
+Tables~\ref{tab:sup_delta}--\ref{tab:sup_beta} provide the full five-point ablation measurements summarized in Table~II and Section~V-B of the main manuscript.
+
+\begin{table*}[t]
+\centering
+\caption{APL, clustering, and bandwidth allocation across $\delta$ sweep ($N=300$)}
+\label{tab:sup_delta}
+\small
+\begin{tabular}{@{}lccccc@{}}
+\toprule
+$\delta$ & \makecell{Final APL\\(mean $\pm$ std)} & \makecell{APL\\Red.} & CC & \makecell{Hub BW\\(Mbps)} & \makecell{BW\\Mult.} \\
+\midrule
+0.0 (ablated) & $2.5335 \pm 0.0447$ & 41.19\% & 0.3110 & 54.77 & $42.38\times$ \\
+0.1 & $2.5255 \pm 0.0038$ & 41.41\% & 0.3155 & 65.55 & $50.38\times$ \\
+0.2 & $2.5092 \pm 0.0366$ & 41.81\% & 0.3043 & 64.26 & $49.83\times$ \\
+\textbf{0.3} (baseline) & $\mathbf{2.4835 \pm 0.0601}$ & \textbf{42.35\%} & \textbf{0.3329} & \textbf{66.66} & $\mathbf{50.22\times}$ \\
+0.5 & $2.4727 \pm 0.0649$ & 42.67\% & 0.3142 & 65.12 & $50.13\times$ \\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+\begin{table*}[t]
+\centering
+\caption{Search routing efficiency and success rate across $\alpha$ sweep ($N=300$)}
+\label{tab:sup_alpha}
+\small
+\begin{tabular}{@{}lccccc@{}}
+\toprule
+$\alpha$ & \makecell{Final APL\\(mean $\pm$ std)} & \makecell{APL\\Red.} & CC & \makecell{Search\\Hops} & SSR (\%) \\
+\midrule
+0.5 & $2.4835 \pm 0.0274$ & 42.40\% & 0.3372 & 2.55 & 40.0\% \\
+1.0 & $2.4917 \pm 0.0424$ & 42.22\% & 0.3050 & 2.66 & 40.0\% \\
+\textbf{2.0} (baseline) & $\mathbf{2.4835 \pm 0.0601}$ & \textbf{42.35\%} & \textbf{0.3329} & \textbf{2.47} & \textbf{40.0\%} \\
+3.0 & $2.4796 \pm 0.0039$ & 42.47\% & 0.3433 & 2.51 & 50.0\% \\
+4.0 & $2.5155 \pm 0.0563$ & 41.61\% & 0.3095 & 2.74 & 41.0\% \\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+\begin{table*}[t]
+\centering
+\caption{Clustering coefficient and routing performance across $\gamma$ sweep ($N=300$)}
+\label{tab:sup_gamma}
+\small
+\begin{tabular}{@{}lccccc@{}}
+\toprule
+$\gamma$ & \makecell{Final APL\\(mean $\pm$ std)} & \makecell{APL\\Red.} & CC & \makecell{Search\\Hops} & SSR (\%) \\
+\midrule
+0.2 & $2.4664 \pm 0.0013$ & 42.78\% & 0.3244 & 2.56 & 42.0\% \\
+0.5 & $2.5327 \pm 0.1019$ & 41.30\% & 0.3267 & 2.92 & 43.0\% \\
+\textbf{1.0} (baseline) & $\mathbf{2.4835 \pm 0.0601}$ & \textbf{42.35\%} & \textbf{0.3329} & \textbf{2.47} & \textbf{40.0\%} \\
+1.5 & $2.5376 \pm 0.0902$ & 41.07\% & 0.3139 & 2.44 & 49.0\% \\
+2.0 & $2.4859 \pm 0.0292$ & 42.31\% & 0.3105 & 2.70 & 54.0\% \\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+\begin{table*}[t]
+\centering
+\caption{Topology properties and search routing across link maintenance cost $\beta$ ($N=300$)}
+\label{tab:sup_beta}
+\small
+\begin{tabular}{@{}lccccc@{}}
+\toprule
+$\beta$ & \makecell{Final APL\\(mean $\pm$ std)} & \makecell{APL\\Red.} & CC & \makecell{Search\\Hops} & SSR (\%) \\
+\midrule
+0.1 & $2.4835 \pm 0.0601$ & 42.35\% & 0.3329 & 2.47 & 40.0\% \\
+0.3 & $2.4835 \pm 0.0601$ & 42.35\% & 0.3329 & 2.47 & 40.0\% \\
+\textbf{0.6} (baseline) & $\mathbf{2.4835 \pm 0.0601}$ & \textbf{42.35\%} & \textbf{0.3329} & \textbf{2.47} & \textbf{40.0\%} \\
+0.9 & $2.4835 \pm 0.0601$ & 42.35\% & 0.3329 & 2.47 & 40.0\% \\
+1.2 & $2.5213 \pm 0.0067$ & 41.50\% & 0.3198 & 2.86 & 39.0\% \\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+\end{document}

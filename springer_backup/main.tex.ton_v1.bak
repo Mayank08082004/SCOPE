@@ -1,0 +1,543 @@
+% Version: IEEE/ACM Transactions on Networking Manuscript (IEEEtran 10pt two-column)
+% Target Journal: IEEE/ACM Transactions on Networking (<= 10 pages free-of-charge limit)
+\documentclass[journal]{IEEEtran}
+
+%%%% Standard Packages
+\usepackage[T1]{fontenc}
+\ifdefined\pdfgentounicode
+  \input{glyphtounicode}
+  \pdfgentounicode=1
+\fi
+\usepackage{cite}
+\usepackage{graphicx}
+\graphicspath{{figures/}{./}}
+\usepackage{amsmath,amssymb,amsfonts}
+\interdisplaylinepenalty=2500
+\let\proof\relax
+\let\endproof\relax
+\usepackage{amsthm}
+\usepackage{xcolor}
+\usepackage{booktabs}
+\usepackage{algorithm}
+\usepackage{algorithmicx}
+\usepackage{algpseudocode}
+\usepackage{tabularx}
+\usepackage{makecell}
+\usepackage{placeins}
+\usepackage{url}
+\usepackage[hidelinks,unicode]{hyperref}
+
+%%%% Theorem Styles
+\theoremstyle{plain}
+\newtheorem{theorem}{Theorem}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{lemma}{Lemma}
+\newtheorem{corollary}{Corollary}
+
+\theoremstyle{remark}
+\newtheorem{example}{Example}
+\newtheorem{remark}{Remark}
+
+\theoremstyle{definition}
+\newtheorem{definition}{Definition}
+
+\begin{document}
+
+\title{SCOPE: A Strategic Centrality-Driven Topology Optimization Framework for Adaptive Peer-to-Peer Network Evolution}
+
+\author{Mayank~Chauhan,
+        Samarth~Dave,
+        Miwa~Dharod,
+        Sheetal~Chaudhari,
+        and~Renuka~Pawar% <-this % stops a space
+\thanks{M.~Chauhan, S.~Dave, and M.~Dharod are with the Department of Computer Engineering, and S.~Chaudhari and R.~Pawar are with the Department of Computer Science and Engineering, Sardar Patel Institute of Technology, Mumbai 400058, India (e-mail: \{mayank.chauhan23, samarth.dave23, miwa.dharod23\}@spit.ac.in; \{sheetal\_chaudhari, renuka\_pawar\}@spit.ac.in).}}
+
+\markboth{IEEE/ACM Transactions on Networking}%
+{Chauhan \MakeLowercase{\textit{et al.}}: SCOPE: Strategic Centrality-Driven Topology Optimization}
+
+\maketitle
+
+%%=============================================================%%
+%% Abstract (150 - 250 words, no equations or tables)          %%
+%%=============================================================%%
+\begin{abstract}
+Unstructured peer-to-peer (P2P) overlays commonly rely on random or heuristic neighbor selection, yielding long lookup paths, redundant control traffic, and vulnerability to churn and free-riding. To address these coupled bottlenecks, we present SCOPE (Strategic Centrality-driven Overlay P2P Evolution), a decentralized topology optimization framework that guides overlay adaptation without central coordination. Each peer executes a lightweight Observe--Orient--Decide--Act (OODA) control loop over bounded neighbor memory to maximize a local utility balancing degree centrality, link maintenance cost, triadic clustering, and Proof-of-Throughput reputation. Bounded-gain hysteresis guarantees finite-time convergence to pure-strategy epsilon-Nash equilibria under quasi-static neighborhood evaluations and caps maximum hub degrees to prevent star collapse. Coupled with gradient-ascent routing and Logistic Differential Service bandwidth allocation, autonomous rewiring produces nested core--periphery hierarchies across 100\% of Monte Carlo trials at 500 and 1,000 peers, reducing average path length by 51.1\% and search hops by 77\% at 500 peers while widening the free-rider incentive gap by up to 18.5\%. Across larger overlays scaling to 10,000 peers, path-length reduction deepens to 66.04\% and search success holds near 36\% within 178.09~s and 504.8~MiB peak memory, though Borgatti--Everett core--periphery correlation drops below 0.15 above 5,000 peers over 50 iterations. Adversarial tests up to 30\% malicious peers and a 75--150 container prototype confirm sub-2.35-hop routing resilience and sub-second churn recovery alongside partial defector isolation.
+\end{abstract}
+
+\begin{IEEEkeywords}
+Peer-to-peer overlays, decentralized topology optimization, strategic network formation, differential service.
+\end{IEEEkeywords}
+
+%%=============================================================%%
+%% 1. INTRODUCTION                                             %%
+%%=============================================================%%
+\section{Introduction}\label{sec:intro}
+
+\subsection{Background and Motivation}
+
+Unstructured Peer-to-Peer (P2P) networks such as Gnutella and BitTorrent avoid the strict identifier-space maintenance and high churn sensitivity of structured Distributed Hash Tables (e.g., Chord \cite{stoica2001}) through lightweight membership heuristics. However, forming links randomly or via simple ping-pong handshakes leaves the global overlay topology unoptimized for routing distance, control overhead, or dynamic resilience \cite{ivkovic2001improving,hess2002enhancing,ali2022towards,anusha2023c3p}.
+
+Network science demonstrates that average path length (APL), clustering, and centrality stratification govern communication efficiency \cite{watts1998,newman2003}, with core--periphery topologies shortening distances while curbing duplicate traffic \cite{csermely2013structure,tang2019recent}. Treating connectivity as incidental instead forces unstructured overlays into an undesirable dilemma: query flooding explodes message overhead, unguided random walks incur high lookup latency for rare content, and rational free-riders consume bandwidth without proportional forwarding \cite{thampi2009survey,buragohain2003game,singha2021new,middya2024truthful}.
+
+This paper introduces \textbf{SCOPE} (Strategic Centrality-driven Overlay P2P Evolution), which casts topology formation as explicit decentralized optimization. Each peer acts as a rational agent executing an Observe--Orient--Decide--Act (OODA) control loop \cite{shanmughan2026agentic} that maximizes a local utility over centrality, maintenance cost, triadic closure, and throughput delivery. Coupled with \emph{Gradient Ascent} routing and \emph{Logistic Differential Service}, local rewiring transforms arbitrary random graphs into nested core--periphery overlays.
+
+\subsection{Problem Statement and Contributions}
+
+We design, analyze, and validate a decentralized strategic attachment protocol guiding unstructured P2P overlays toward an optimized core--periphery hierarchy with low lookup latency, bounded control overhead, and incentive compatibility:
+\begin{enumerate}
+    \item \textbf{Strategic Attachment Engine:} Multi-objective local neighbor selection balancing centrality benefit, linear link cost, Jaccard clustering, and empirical throughput using bounded gossip memory ($|M_i| \le 100$).
+    \item \textbf{Game-Theoretic Bounds:} Formalization as a strategic network formation game proving finite-time convergence to pure-strategy $\epsilon$-Nash equilibria under quasi-static evaluation, bounded hub degrees ($k_{\max} \le 55$), and bounded throughput penalty ($\Delta U_i^\delta < \delta(1-\epsilon_T)$).
+    \item \textbf{Autonomous OODA Runtime:} A low-overhead OODA agent loop enabling atomic, degree-preserving rewiring without global coordination.
+    \item \textbf{Gradient Routing \& Differential Service:} Degree-gradient routing reducing search hops by 77\% alongside continuous logistic bandwidth allocation widening free-rider incentive separation by 18.5\%.
+    \item \textbf{Core--Periphery \& Adversarial Validation:} 100\% Monte Carlo emergence of core--periphery structure ($N=500, 1{,}000$) and four-strategy adversarial stress testing (naive liars, intermittent droppers, colluding Sybils, sleepers) characterizing both search resilience and partial defector-isolation limits.
+    \item \textbf{Multi-Scale ($N=100\text{--}10{,}000$) \& Docker Validation:} Unified evaluation spanning $N=300$ ablation, $N=500$ churn, scaling through $N \in \{1{,}000,\, 5{,}000,\, 10{,}000\}$ ($54.00\text{--}66.04\%$ APL reduction, $35.6\text{--}36.4\%$ SSR, $178.09 \pm 0.75$~s runtime and up to $504.8$~MiB peak RSS at $N=10{,}000$, with Borgatti--Everett $\rho < 0.15$ at $N \ge 5{,}000$), and 75--150 TCP-connected Docker peers.
+\end{enumerate}
+
+%%=============================================================%%
+%% 2. RELATED WORK                                             %%
+%%=============================================================%%
+\section{Related Work}\label{sec:related}
+
+Prior research addresses overlay routing, incentive mechanisms, strategic network formation, agentic control, and topology optimization largely in isolation.
+
+\subsection{Search Protocols and Overlay Management in P2P Systems}
+
+Gnutella-style flooding achieves high recall at exponential message cost as Time-To-Live (TTL) grows, whereas random walks curb overhead at the expense of high latency variance \cite{ivkovic2001improving,hess2002enhancing,thampi2009survey}. Most forwarding schemes assume a static topology: Miao et al. \cite{miao2011leveraging} and Nguyen and Nakazato \cite{nguyen2013centrality} leveraged centrality and network coding, Naveena and Lakshmi \cite{naveena2024adaptive} applied meta-heuristic search, Ma et al. \cite{ma2024performance} analyzed queueing delays, and Ali et al. \cite{ali2022towards} and Anusha and Pushpalatha \cite{anusha2023c3p} stabilized paths via peer classification. Recently, Zhang et al. \cite{zhang2024reviving} revived P2P pair-push overlays for churn-resilient live video streaming, while Li et al. \cite{li2024dynamic} co-designed discrete dynamic topologies and routing in space-terrestrial networks. Rather than tuning forwarding over arbitrary links or stream trees, SCOPE co-evolves general lookup topologies so centrality-ascent routing resolves queries via local hubs in a few hops.
+
+\subsection{Game-Theoretic Incentive Models and Free-Riding Deterrence}
+
+Non-cooperative P2P games trade content utility against upload cost \cite{park2010game}, while differential service \cite{buragohain2003game}, $Geo/Geo/1+1$ service scheduling \cite{shen2024performance}, evolutionary double auctions \cite{koochaksaraei2024efficient}, offloading games \cite{aittemghart2025optimization}, and truthful auction designs \cite{singha2021new,middya2024truthful} price data volume without encoding graph centrality. Cryptographic accounting frameworks—from blockchain cluster incentives \cite{yousafzai2023blockchain} to traffic-aware Merkle transaction proofs \cite{mizrahi2024traffic}—reduce ledger verification overhead, whereas SCOPE couples a continuous logistic bandwidth schedule directly to node degree and observed forwarding throughput.
+
+\subsection{Strategic Network Formation}
+
+Extending classic network formation games \cite{jackson1996,fabrikant2003}, Wang et al. \cite{wang2025network} proved equilibrium existence for static non-cooperative centrality attachment with link costs. However, static models omit query routing, continuous churn, differential bandwidth allocation, and defector attacks—all integrated into SCOPE's asynchronous OODA execution.
+
+\subsection{Autonomous and Agent-Based Control}
+
+Autonomous networking increasingly adopts Belief--Desire--Intention (BDI) abstractions and OODA control cycles \cite{bandi2025rise,shanmughan2026agentic}. Whereas LLM-based or deep reinforcement learning controllers add inference latency and nondeterminism on packet paths, SCOPE evaluates a lightweight deterministic utility within each OODA cycle.
+
+\subsection{Topology Optimization, Core--Periphery Structures, and Scalability}
+
+Core--periphery overlays balance short diameter with structural fault tolerance \cite{csermely2013structure,tang2019recent,borgatti2000}. Large-scale distributed topology schemes reduce discovery overhead \cite{garcia2024servicenet}, accelerate scale-free survivability \cite{yu2022scalefree}, stabilize flash crowds \cite{ansari2023fuzzy}, co-evolve robust 5,000-node IoT motifs \cite{chen2024distributed}, or jointly design consensus graphs and resources \cite{wang2025communication}. Unlike schemes requiring global optimization or offline partitioning, and unlike treeification protocols such as HPC5 \cite{shaw2023hpc5} that risk fragile single-hub disconnects, SCOPE creates clustered core--periphery hierarchies via local swaps weighted by Jaccard similarity ($\gamma S_{ij}$).
+
+\subsection{Research Gap and Positioning}
+
+SCOPE unifies five capabilities within a single peer-level control loop: (1) multi-objective strategic neighbor selection, (2) deterministic OODA rewiring, (3) emergent nested core--periphery organization, (4) gradient-ascent query routing, and (5) throughput-weighted differential bandwidth allocation.
+
+%%=============================================================%%
+%% 3. PROPOSED SCOPE FRAMEWORK                                 %%
+%%=============================================================%%
+\section{Proposed SCOPE Framework}\label{sec:framework}
+
+\subsection{System Model and Architecture}
+
+We model the overlay as an undirected graph $G = (V, E)$, $V = \{1, \ldots, N\}$, where each peer $i$ maintains active links $\mathcal{N}_i = \{j \in V \mid (i,j) \in E\}$ of degree $k_i = |\mathcal{N}_i|$. Peers lack global topology visibility and maintain bounded local memory $M_i \subset V \setminus \{i\}$ ($|M_i| \le M_{\max} = 100$) refreshed via two-hop neighbor gossip with observed degree, latency, and throughput attributes. As shown in Fig.~\ref{fig:system_architecture}, each peer executes an identical three-layer stack: (1) a \textbf{Network Layer} managing TCP streams and heartbeats, (2) a \textbf{Perception Layer} updating the local Belief Base $M_i$, and (3) a \textbf{Reasoning and Control Layer} hosting the OODA engine, utility evaluator, router, and bandwidth scheduler (detailed peer and deployment stack diagrams appear in Supplemental Material Figs.~S-1 and S-2).
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{Fig1.png}
+\caption{Distributed multi-agent architecture and OODA control flow of SCOPE.}
+\label{fig:system_architecture}
+\end{figure}
+
+\subsection{Autonomous Peer Model (OODA Loop)}
+
+Driven by an asynchronous BDI/OODA control cycle, an activated peer performs:
+\begin{enumerate}
+    \item \textbf{Observe:} Polls active neighbors $\mathcal{N}_i$ and exchanges neighbor lists with a sampled neighbor to refresh $M_i$.
+    \item \textbf{Orient:} Evaluates active utilities $U_i(j)$ and finds the weakest link:
+    \begin{equation}
+        j^* = \arg\min_{j \in \mathcal{N}_i} U_i(j).
+    \end{equation}
+    \item \textbf{Decide:} Evaluates candidate utilities in $M_i \setminus \mathcal{N}_i$ to select:
+    \begin{equation}
+        k^* = \arg\max_{c \in M_i \setminus \mathcal{N}_i} U_i(c).
+    \end{equation}
+    \item \textbf{Act:} Executes an atomic disconnect-$j^*$ / connect-$k^*$ swap only when clearing a hysteresis barrier ($\epsilon = 0.10$, floor $0.01$ keeping thresholds positive near zero/negative utilities):
+    \begin{equation}
+        U_i(k^*) - U_i(j^*) > \epsilon \cdot \max\bigl(0.01,\, |U_i(j^*)|\bigr).
+        \label{eq:hysteresis}
+    \end{equation}
+    Otherwise, it preserves its existing neighborhood.
+\end{enumerate}
+
+\subsection{Strategic Attachment Utility Engine}
+
+Peer $i$'s utility from linking to peer $j$ combines four objectives:
+\begin{equation}
+\begin{aligned}
+    U_i(j) &= \underbrace{\alpha \left[ \ln(1 + k_j) + \omega_B B_j^{\mathrm{norm}} \right]}_{\text{Centrality Benefit}}
+            - \underbrace{\beta \cdot \frac{k_i}{k_0}}_{\text{Maintenance Cost}} \\
+           &\quad + \underbrace{\gamma \cdot S_{ij}}_{\text{Social Clustering}}
+            + \underbrace{\delta \cdot T_{ij}}_{\text{Proof-of-Throughput}},
+\end{aligned}
+\label{eq:scope_utility}
+\end{equation}
+where $\alpha \ln(1 + k_j)$ captures preferential attachment \cite{barabasi1999} augmented by normalized betweenness $\omega_B B_j^{\mathrm{norm}}$ ($\omega_B = 0.5$); $\beta(k_i/k_0)$ ($k_0 = 10$) imposes an own-degree maintenance penalty setting the global degree ceiling (Proposition~\ref{prop:degree_ceiling}) without biasing partner ranking; $\gamma S_{ij}$ rewards triadic closure via Jaccard similarity
+\begin{equation}
+    S_{ij} = \frac{|\mathcal{N}_i \cap \mathcal{N}_j|}{|\mathcal{N}_i \cup \mathcal{N}_j|},
+\end{equation}
+providing redundant alternate routes; and $\delta T_{ij}$ embeds Proof-of-Throughput reputation with $T_{ij} = \sigma(0.5(k_j - 10))$ (where $\sigma(x) = (1 + e^{-x})^{-1}$) for cooperative peers and $T_{ij} = \epsilon_T = 0.001$ for detected packet-dropping defectors.
+
+\subsection{Gradient Ascent Routing and Logistic Differential Service}
+
+Once rewired, peers resolve content queries along steepest degree-centrality gradients (Algorithm~\ref{alg:routing}) without flooding, reaching local core-hub indices in $\approx 2.4$ hops on average. Concurrently, upload bandwidth is governed by a continuous logistic incentive curve:
+\begin{equation}
+    B(k) = B_{\min} + \frac{L - B_{\min}}{1 + e^{-\kappa(k - k_0)}},
+    \label{eq:incentive}
+\end{equation}
+with cap $L = 100$~Mbps, leaf baseline $B_{\min} = 1$~Mbps, steepness $\kappa = 0.5$, and hub threshold $k_0 = 10$. Consequently, edge leaves ($k \approx 2$) receive $B(2) \approx 1.79$~Mbps, threshold nodes ($k = 10$) receive $B(10) \approx 50.50$~Mbps, and core hubs ($k \ge 20$) approach $100$~Mbps, incentivizing forwarding contribution.
+
+\begin{algorithm}[!t]
+\caption{Gradient Ascent File Search with Local Index Resolution}
+\label{alg:routing}
+\footnotesize
+\begin{algorithmic}[1]
+\Require Source node $s$, query content ID $f$, Time-To-Live $\mathrm{TTL} = 20$
+\State $v \leftarrow s$
+\State \textbf{Memory Shortcut:} \textbf{if} $f$ cached in $s.\mathit{memory}$ \textbf{then} route directly; \textbf{return}
+\While{$\mathrm{TTL} > 0$ \textbf{and} $f$ not resolved}
+    \State \textbf{Hub Resolution:} \textbf{if} $k_v \geq k_n\;\forall n \in \mathcal{N}_v$ \textbf{then} query hub index; \textbf{if} found \textbf{return}
+    \State \textbf{Centrality Ascent:} $v \leftarrow \arg\max_{n \in \mathcal{N}_v} k_n$; $\mathrm{TTL} \leftarrow \mathrm{TTL} - 1$
+\EndWhile
+\State \textbf{return} search failure
+\end{algorithmic}
+\end{algorithm}
+
+%%=============================================================%%
+%% 4. GAME-THEORETIC ANALYSIS                                  %%
+%%=============================================================%%
+\section{Game-Theoretic Framework and Convergence Analysis}\label{sec:game_theory}
+
+\subsection{Strategic Network Formation Model}
+
+We formalize overlay evolution as an asynchronous strategic network formation game \cite{jackson1996,fabrikant2003}:
+\begin{equation}
+    \Gamma = \left( V, \mathcal{G}_N, \{\mathcal{S}_i\}_{i \in V}, \{U_i\}_{i \in V} \right),
+\end{equation}
+where $V = \{1, \ldots, N\}$, $\mathcal{G}_N$ is the finite space of simple undirected graphs on $N$ vertices ($|\mathcal{G}_N| \le 2^{\binom{N}{2}}$), and under current graph $G_t \in \mathcal{G}_N$ and memory $M_i(t)$ ($|M_i| \le M_{\max} = 100$), peer $i$'s admissible strategy set is
+\begin{equation}
+    \mathcal{S}_i(G_t) = \{s_{\emptyset}\} \cup \bigl\{ (j, k) \;\big|\; j \in \mathcal{N}_i(G_t),\; k \in M_i(t) \setminus \mathcal{N}_i(G_t) \bigr\},
+\end{equation}
+with null action $s_{\emptyset}$, atomic degree-preserving swaps $(j,k)$, and partner utility $U_i : V \setminus \{i\} \to \mathbb{R}$ defined in Eq.~\eqref{eq:scope_utility}. Agent $i$ executes $(j^*, k^*)$ iff
+\begin{equation}
+    U_i(k^*) - U_i(j^*) > \epsilon \cdot \max\bigl(0.01,\, |U_i(j^*)|\bigr), \quad \epsilon = 0.10.
+    \label{eq:hysteresis_rule}
+\end{equation}
+
+\subsection{Convergence to Pure-Strategy \texorpdfstring{$\epsilon$}{epsilon}-Nash Equilibrium}
+
+\begin{theorem}[Finite-Time Convergence to Pure-Strategy $\epsilon$-Nash Equilibrium]
+In any SCOPE overlay game $\Gamma$ with finite $N < \infty$, bounded memory $|M_i| \le M_{\max}$, and hysteresis $\epsilon > 0$, assume partner-side attributes ($k_j$, $B_j^{\mathrm{norm}}$, $S_{ij}$, $T_{ij}$) evolve quasi-statically relative to an agent's decision pass. Then any asynchronous sequence of activated best-response swaps terminates in finite steps at an absorbing pure-strategy $\epsilon$-Nash equilibrium $G^*$.
+\label{thm:nash}
+\end{theorem}
+
+\begin{proof}[Proof Summary]
+Full derivations appear in Supplemental Material Section~S-I (Lemmas~S-1 and S-2). First, compact bounds on degree, betweenness, Jaccard similarity, and throughput restrict every utility to $[U_{\min}, U_{\max}]$ with $U_{\min} = -\beta(N-1)/k_0 + \delta\epsilon_T$ and $U_{\max} = \alpha(\ln N + \omega_B) + \gamma + \delta$. Second, Eq.~\eqref{eq:hysteresis_rule} enforces a uniform per-swap gain exceeding $\Delta_{\min} = \epsilon \cdot 0.01 = 10^{-3}$. Thus each agent can execute at most $(U_{\max}-U_{\min})/\Delta_{\min}$ swaps, and immediate swap reversal is forbidden on a fixed snapshot. Consequently, trajectories traverse an acyclic transition digraph over finite $\mathcal{G}_N$ to an absorbing state $G^*$ satisfying
+\begin{equation}
+\begin{aligned}
+    &\forall i \in V,\; \forall (j,k) \in \mathcal{N}_i(G^*) \times \bigl(M_i \setminus \mathcal{N}_i(G^*)\bigr), \\
+    &U_i(k) - U_i(j) \leq \epsilon \max\bigl(0.01,\, |U_i(j)|\bigr),
+\end{aligned}
+\end{equation}
+which defines a pure-strategy $\epsilon$-Nash equilibrium \cite{monderer1996,blume1993}.
+\end{proof}
+
+\begin{remark}
+Theorem~\ref{thm:nash} assumes quasi-static evaluation because concurrent swaps alter neighboring degrees and Jaccard scores. Stability under general concurrent updates is established empirically: 100\% of Monte Carlo trials in Section~\ref{sec:cp_validation} converged to core--periphery states within 50 iterations.
+\end{remark}
+
+\subsection{Core--Periphery Stratification and Degree Ceiling}
+
+\begin{proposition}[Emergence of Core--Periphery Architecture]
+At the $\epsilon$-Nash equilibrium $G^*$, the overlay stratifies into a dense core $C \subset V$ ($k_v \ge k_0 = 10$) and a sparse periphery $V \setminus C$ with bounded degrees.
+\label{prop:core_periphery}
+\end{proposition}
+
+\begin{proof}[Proof Sketch]
+Peripheral nodes attach preferentially to high-degree hubs maximizing $\alpha \ln(1 + k_j) + \delta T_{ij}$, while shared core neighborhoods raise Jaccard clustering $\gamma S_{uv}$ among core peers $u,v \in C$, generating the classic Borgatti--Everett core--periphery structure \cite{borgatti2000} verified in Section~\ref{sec:cp_validation}.
+\end{proof}
+
+\begin{proposition}[Equilibrium Degree Ceiling]
+Under linear link cost $\beta (k_i / k_0)$, maximum hub degree is strictly bounded by
+\begin{equation}
+    k_{\max} \leq k_0 \cdot \frac{\alpha}{\beta} \left( 1 + \frac{\gamma + \delta}{\alpha} \right),
+\end{equation}
+yielding $k_{\max} \le 55$ links at baseline $(\alpha=2.0, \beta=0.6, \gamma=1.0, \delta=0.3, k_0=10)$ (Supplemental Material Section~S-I.C), preventing collapse into a single star.
+\label{prop:degree_ceiling}
+\end{proposition}
+
+\subsection{Throughput Penalty on Defectors}
+
+\begin{proposition}[Throughput Penalty on Defectors]
+\label{prop:defector}
+Let $d$ be a defector with $T_{id} = \epsilon_T = 0.001$, and $h$ an honest peer with identical true degree, betweenness, and clustering but $T_{ih} \geq 0.5$ at baseline weight $\delta = 0.3$. Then
+\begin{equation}
+    U_i(h) - U_i(d) = \delta\,(T_{ih} - \epsilon_T) \geq \delta\,(0.5 - \epsilon_T) \approx 0.15.
+\end{equation}
+Peer $i$ therefore prefers $h$ over $d$ whenever this margin clears Eq.~\eqref{eq:hysteresis_rule}, and Supplemental Material Theorem~S-1 proves $\Delta U_i^\delta < \delta(1 - \epsilon_T) < 0.3$ overall.
+\end{proposition}
+
+\begin{remark}
+Proposition~\ref{prop:defector} ranks peers only after throughput is observed and replaces advertised degree. An inflated advertisement $3k_d+5$ boosts centrality by $\alpha \ln((3k_d+6)/(k_d+1)) \approx 2.6$ at $k_d=3$, far above $0.15$; Section~\ref{sec:adversarial} quantifies the resulting partial isolation.
+\end{remark}
+
+%%=============================================================%%
+%% 5. PERFORMANCE EVALUATION                                   %%
+%%=============================================================%%
+\section{Performance Evaluation and Results}\label{sec:eval}
+
+\subsection{Experimental Methodology and Metrics}
+
+We validate SCOPE across three tiers (Table~\ref{tab:setup}): \textbf{Tier~1 ($N=300$)}, churn-free Erd\H{o}s--R{\'e}nyi $G(N, 5/N)$ ($d_0 = 5$) single-parameter sweeps around $(\alpha=2.0, \beta=0.6, \gamma=1.0, \delta=0.3, \omega_B=0.5)$ over 50 OODA steps; \textbf{Tier~2 ($N=100\text{--}10{,}000$)}, steady-state Monte Carlo validation and $10\%$ continuous churn at $N=500$ ($500$ queries, $\mathrm{TTL}=20$), large-scale scaling benchmarks at $N \in \{1{,}000,\, 5{,}000,\, 10{,}000\}$ ($5$ seeds, $50$ queries/seed, Section~\ref{sec:large_scale}), and four-strategy adversarial sweeps at $N=100$ ($5\text{--}30\%$ malicious, $20$ iterations); and \textbf{Tier~3 (75--150 Docker peers)}, live TCP socket deployment on an isolated container bridge with $10\%$ node-kill recovery. All simulation results report $\text{mean} \pm \text{std}$ across independent seeds.
+
+We evaluate: \textbf{APL} (mean giant-component shortest path), \textbf{CC} (average local clustering coefficient), \textbf{SSR} (query completion within $\mathrm{TTL}=20$), \textbf{$H_{\mathrm{avg}}$} (mean lookup hops), \textbf{$\mu_{\mathrm{BW}} = \bar{B}_{\mathrm{hub}}/\bar{B}_{\mathrm{leaf}}$} (hub $k>10$ vs. leaf $k\le 3$ bandwidth multiplier), degree assortativity \textbf{$r$}, Borgatti--Everett core--periphery correlation \textbf{$\rho$}, and adversarial isolation metrics \textbf{FPR} (honest peers with $k=0$), \textbf{FNR} (defectors keeping $k \ge 1$), and \textbf{TTI} (first step with mean defector degree $< 0.5$, capped at $20$).
+
+\begin{table}[t]
+\centering
+\caption{Simulation and Prototype Parameters Across Testing Tiers}
+\label{tab:setup}
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{tabularx}{\columnwidth}{@{}>{\raggedright\arraybackslash}p{0.39\columnwidth}>{\raggedright\arraybackslash}X@{}}
+\toprule
+\textbf{Parameter} & \textbf{Setting} \\
+\midrule
+Tier 1 / Tier 2 ($N$) & $300$ (ablation); $500$ (MC/churn); $1{,}000\text{--}10{,}000$ (scaling); $100$ (adversarial) \\
+Tier 3 prototype & $75$, $100$, and $150$ Docker peers over TCP sockets \\
+Initial graph / horizon & $G(N, 5/N)$, $d_0 \approx 4\text{--}5$; $50$ OODA steps ($20$ adversarial) \\
+Agent state / trigger & $|M_i| \le 100$ (2-hop gossip); activation $\rho_{\mathrm{act}}=0.20$; $\epsilon=0.10$ (floor $0.01$) \\
+Baseline weights & $\alpha=2.0$, $\beta=0.6$, $\gamma=1.0$, $\delta=0.3$, $\omega_B=0.5$, $k_0=10$ \\
+Search workload & $500$ queries at $\mathrm{TTL}=20$ ($N=300, 500$); $50$/seed (adversarial, scaling) \\
+Bandwidth curve & $L=100$~Mbps, $B_{\min}=1$~Mbps, $\kappa=0.5$, $k_0=10$ \\
+Runtime stack & Python 3.9, NetworkX, Numba JIT (sampling for $N > 1{,}000$) \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Tier 1 Parameter Ablation \& Incentive Separation ($N=300$)}\label{sec:ablation}
+
+Table~\ref{tab:ablation_summary} summarizes all four $N=300$ parameter sweeps (complete five-point tables appear in Supplemental Material Tables~S-I--S-IV), alongside Figs.~\ref{fig:apl-delta}--\ref{fig:throughput-delta}:
+
+\begin{table*}[t]
+\centering
+\caption{Summary of Tier 1 parameter ablation sweeps ($N=300$, baseline $\alpha=2.0, \beta=0.6, \gamma=1.0, \delta=0.3$; full sweeps in Supplemental Material Tables~S-I--S-IV)}
+\label{tab:ablation_summary}
+\footnotesize
+\setlength{\tabcolsep}{5pt}
+\begin{tabularx}{\textwidth}{@{}llcccc>{\raggedright\arraybackslash}X@{}}
+\toprule
+\textbf{Param.} & \textbf{Tested Regime} & \textbf{Final APL} & \textbf{APL Red.} & \textbf{CC} & \textbf{Hops / SSR} & \textbf{Primary Structural / Incentive Effect} \\
+\midrule
+$\delta$ & Baseline ($\delta=0.3$) vs. $\delta=0.0$ & $2.4835 \to 2.5335$ & $42.35\% \to 41.19\%$ & $0.3329 \to 0.3110$ & --- & Hub BW falls $66.66 \to 54.77$~Mbps ($-17.8\%$); $\mu_{\mathrm{BW}}$ drops $50.22\times \to 42.38\times$. \\
+$\alpha$ & Optimal ($\alpha=3.0$) vs. Sat. ($4.0$) & $2.4796 \to 2.5155$ & $42.47\% \to 41.61\%$ & $0.3433 \to 0.3095$ & $2.51/50\% \to 2.74/41\%$ & $\alpha \in [2.0,3.0]$ optimizes routing ($2.47$ hops at $2.0$); $\alpha=4.0$ saturates hubs. \\
+$\gamma$ & High ($\gamma=2.0$) vs. Low ($0.2$) & $2.4859$ vs. $2.4664$ & $42.31\%$ vs. $42.78\%$ & $0.3105\text{--}0.3329$ & $2.70/54\% \to 2.56/42\%$ & Triadic clustering stays $0.31\text{--}0.34$; $\gamma=2.0$ reaches $54\%$ SSR via redundant triads. \\
+$\beta$ & Constant $[0.1,0.9]$ vs. Tight ($1.2$) & $2.4835 \to 2.5213$ & $42.35\% \to 41.50\%$ & $0.3329 \to 0.3198$ & $2.47/40\% \to 2.86/39\%$ & Degree-preserving swaps stay invariant until $k_{\max}(1.2) \approx 27$ caps hub degree. \\
+\bottomrule
+\end{tabularx}
+\end{table*}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.90\columnwidth]{figures/fig1_apl_vs_delta}
+\caption{Average Path Length reduction across Proof-of-Throughput weight $\delta$.}
+\label{fig:apl-delta}
+\end{figure}
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.72\textwidth]{figures/fig3_hops_vs_alpha}
+\caption{Search hops and search success rate across centrality benefit weight $\alpha$.}
+\label{fig:hops-alpha}
+\end{figure*}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.90\columnwidth]{figures/fig2_clustering_vs_gamma}
+\caption{Overlay clustering coefficient evolution across social similarity weight $\gamma$.}
+\label{fig:clustering-gamma}
+\end{figure}
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.72\textwidth]{figures/fig4_throughput_vs_delta}
+\caption{Hub bandwidth allocation and bandwidth multiplier $\mu_{\mathrm{BW}}$ across $\delta$.}
+\label{fig:throughput-delta}
+\end{figure*}
+
+\begin{itemize}
+    \item \textbf{Proof-of-Throughput ($\delta$) \& Incentive Gap (Figs.~\ref{fig:apl-delta}, \ref{fig:throughput-delta}):} Ablating $\delta=0.0$ lowers hub bandwidth by $17.8\%$ ($66.66 \to 54.77$~Mbps) and reduces $\mu_{\mathrm{BW}}$ from $50.22\times$ to $42.38\times$. Baseline $\delta=0.3$ widens economic separation by \textbf{18.5\%} and holds APL compression at $42.35\%$, consistent with Theorem~\ref{thm:nash}.
+    \item \textbf{Centrality ($\alpha$) & Clustering ($\gamma$) (Figs.~\ref{fig:hops-alpha}, \ref{fig:clustering-gamma}):} Centrality drives hub formation, peaking SSR at $50\%$ ($\alpha=3.0$), before excessive hub bottlenecks degrade hops ($2.74$) and SSR ($41\%$) at $\alpha=4.0$. Meanwhile, triadic closure stays robust ($\mathrm{CC} \approx 0.31\text{--}0.34$) across $\gamma$, boosting SSR to $54\%$ at $\gamma=2.0$ by bypassing local degree maxima.
+    \item \textbf{Degree Ceiling ($\beta$):} Because atomic swaps preserve degree ($\Delta k_i = 0$), metrics stay identical over $\beta \in [0.1, 0.9]$, where Proposition~\ref{prop:degree_ceiling}'s bound ($k_{\max} \approx 55$ at $\beta=0.6$ and $\approx 37$ at $\beta=0.9$) exceeds observed core hub degrees ($k \approx 30\text{--}35$). Raising $\beta=1.2$ contracts the ceiling to $k_{\max} \approx 27$, modestly flattening the hierarchy (APL $2.5213$, $2.86$ hops).
+\end{itemize}
+
+\subsection{Baseline Comparison, Churn, and Core--Periphery Validation}\label{sec:cp_validation}
+
+As shown in Table~\ref{tab:baseline-comparison}, SCOPE combines the lowest APL ($2.48$) with high clustering ($0.3329$---nearly $9\times$ Barab{\'a}si--Albert), manufacturing small-world efficiency \cite{watts1998} without central wiring. Under Tier~2 continuous churn ($N=500$, $10\%$ turnover every $5$ steps), APL recovers within $2\text{--}3$ OODA steps around $3.44$ ($3.6\text{--}3.8$ transient) while clustering stays within $0.21\text{--}0.23$ (visualization in Supplemental Material Fig.~S-3; churn-free $N=500$ converges lower to $2.31$). Table~\ref{tab:cp_mc} summarizes 20 churn-free $N=500$ Monte Carlo runs: a core--periphery hierarchy ($\rho > 0.15, |C|>0$) emerges in \textbf{100.0\%} of trials with strongly disassortative hub-and-spoke attachment ($r=-0.5869$), $>40\times$ clustering gain ($\approx 0.008 \to 0.3239$), $51.11\%$ APL compression ($4.73 \to 2.31$), and $2.40$ mean search hops ($77\%$ fewer hops than dynamic random-overlay walks of $10.85 \to 2.44$ hops).
+
+\begin{table}[t]
+\centering
+\caption{Comparison of SCOPE with Canonical Topologies ($N=300$)}
+\label{tab:baseline-comparison}
+\footnotesize
+\setlength{\tabcolsep}{3.5pt}
+\begin{tabularx}{\columnwidth}{@{}>{\raggedright\arraybackslash}Xccc@{}}
+\toprule
+\textbf{Topology Model} & \textbf{APL} & \textbf{CC} & \textbf{SSR (\%)} \\
+\midrule
+Erd\H{o}s--R{\'e}nyi ($d_0 = 5$) & 4.30 & 0.0100 & $\approx 15\%$ \\
+Barab{\'a}si--Albert ($m = 3$) & 3.12 & 0.0380 & $\approx 28\%$ \\
+Watts--Strogatz ($k=6, p=0.1$) & 3.81 & 0.4900 & $\approx 22\%$ \\
+\textbf{SCOPE (Equilibrium)} & \textbf{2.48} & \textbf{0.3329} & \textbf{40--54\%} \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{table}[t]
+\centering
+\caption{Core--periphery Monte Carlo validation ($N=500$, mean $\pm$ std, 20 seeds)}
+\label{tab:cp_mc}
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{tabularx}{\columnwidth}{@{}>{\raggedright\arraybackslash}Xc@{}}
+\toprule
+\textbf{Metric} & \textbf{Value} \\
+\midrule
+Emergence frequency ($\rho > 0.15$, $|C|>0$) & 100.0\% \\
+Core size $|C|$ ($k \ge 10$) / fraction & $32.85 \pm 2.70$ / $6.57\% \pm 0.54\%$ \\
+Degree assortativity $r$ & $-0.5869 \pm 0.0354$ \\
+Borgatti--Everett fit $\rho$ & $0.2366 \pm 0.0100$ \\
+APL (initial $\to$ final) / reduction & $4.73 \to 2.31 \pm 0.05$ / $51.11\% \pm 1.89\%$ \\
+Clustering coeff. (final) & $0.3239 \pm 0.0317$ \\
+Search hops / success rate & $2.40 \pm 0.14$ / $36.0\% \pm 4.9\%$ \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Large-Scale Simulation Scaling (\texorpdfstring{$N = 1{,}000\text{--}10{,}000$}{N = 1,000-10,000})}\label{sec:large_scale}
+
+We executed the unmodified churn-free model ($\alpha=2.0, \beta=0.6, \gamma=1.0, \delta=0.3, \omega_B=0.5, d_0=4, \rho_{\mathrm{act}}=0.20, 10\%$ defectors, 50 iterations, 50 queries/seed at $\mathrm{TTL}=20$) across $N \in \{1{,}000,\, 5{,}000,\, 10{,}000\}$ over seeds $0\text{--}4$ on an Apple M2 Pro host (16~GB RAM, Python~3.9.6). Table~\ref{tab:large_scale} summarizes the measured outcomes.
+
+\begin{table*}[t]
+\centering
+\caption{Large-scale simulation scaling ($N = 1{,}000\text{--}10{,}000$, mean $\pm$ std over seeds $0\text{--}4$, 50 OODA steps, 50 queries/seed)}
+\label{tab:large_scale}
+\footnotesize
+\setlength{\tabcolsep}{7pt}
+\begin{tabular}{@{}lccc@{}}
+\toprule
+\textbf{Metric} & {\boldmath$N=1{,}000$} & {\boldmath$N=5{,}000$} & {\boldmath$N=10{,}000$} \\
+\midrule
+Initial APL & $5.54 \pm 0.32$ & $8.27 \pm 0.95$ & $9.94 \pm 1.20$ \\
+Final APL & $2.54 \pm 0.02$ & $3.08 \pm 0.01$ & $3.34 \pm 0.02$ \\
+APL reduction (\%) & $54.00 \pm 2.35$ & $62.41 \pm 3.96$ & $66.04 \pm 4.29$ \\
+Clustering coeff. (final) & $0.2850 \pm 0.0082$ & $0.2152 \pm 0.0329$ & $0.1921 \pm 0.0257$ \\
+Final search hops & $2.90 \pm 0.17$ & $5.73 \pm 1.07$ & $8.07 \pm 2.02$ \\
+Initial SSR (\%) & $16.0 \pm 5.7$ & $4.4 \pm 4.3$ & $1.2 \pm 1.8$ \\
+Final SSR (\%) & $35.6 \pm 7.5$ & $35.6 \pm 8.3$ & $36.4 \pm 10.1$ \\
+Core size $|C|$ ($k \ge 10$) & $58.6 \pm 2.3$ & $237.6 \pm 10.4$ & $449.6 \pm 8.7$ \\
+Core fraction (\%) & $5.86 \pm 0.23$ & $4.75 \pm 0.21$ & $4.50 \pm 0.09$ \\
+Assortativity $r$ & $-0.5686 \pm 0.0266$ & $-0.4955 \pm 0.0223$ & $-0.4957 \pm 0.0160$ \\
+Borgatti--Everett $\rho$ & $0.1763 \pm 0.0033$ & $0.0854 \pm 0.0091$ & $0.0559 \pm 0.0091$ \\
+Emergence freq. ($\rho > 0.15$, \%) & $100.0$ (5/5) & $0.0$ (0/5) & $0.0$ (0/5) \\
+BW multiplier $\mu_{\mathrm{BW}}$ ($\times$) & $5.63 \pm 1.96$ & $4.38 \pm 0.40$ & $3.88 \pm 0.88$ \\
+Wall-clock runtime (s) & $90.37 \pm 5.64$ & $84.96 \pm 1.11$ & $178.09 \pm 0.75$ \\
+Peak RSS (MiB) & $178.4 \pm 0.0$ & $255.0 \pm 1.6$ & $491.4 \pm 29.9$ \\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+APL reduction intensifies with network size ($54.00\% \to 62.41\% \to 66.04\%$) and clustering reaches $0.1921\text{--}0.2850$ (from initial $0.0032, 0.0003, 0.0000$). While initial random-graph SSR collapses under $\mathrm{TTL}=20$ ($16.0\% \to 4.4\% \to 1.2\%$, failing every query on three of five seeds at $N=10{,}000$), SCOPE holds $35.6\text{--}36.4\%$ SSR across all scales as hops rise from $2.90$ to $8.07$. Negative assortativity ($r \in [-0.5686, -0.4955]$) and core fraction ($4.50\text{--}5.86\%$) persist, whereas Borgatti--Everett $\rho$ drops from $0.1763$ ($100\%$ of seeds $>0.15$ at $N=1{,}000$) to $0.0854$ ($N=5{,}000$) and $0.0559$ ($N=10{,}000$) because edge density dilutes as $4/N$ under a fixed 50-step budget. Exact metric evaluation at $N=1{,}000$ averages $90.37$~s versus $84.96$~s at $N=5{,}000$ (where $N > 1{,}000$ enables 100-node metric sampling and $N > 1{,}500$ uses 1,000-node $\rho$ subsampling); at $N=10{,}000$, runs complete in $178.09 \pm 0.75$~s within $504.8$~MiB peak RSS.
+
+\subsection{Multi-Strategy Adversarial Resilience (\texorpdfstring{$N=100$}{N=100})}\label{sec:adversarial}
+
+\begin{figure*}[!t]
+\centering
+\includegraphics[width=0.58\textwidth]{figures/fig5_adversarial_resilience}
+\caption{Adversarial evaluation: FNR, FPR, TTI, and SSR across malicious ratios.}
+\label{fig:adversarial}
+\end{figure*}
+
+\begin{table*}[!t]
+\centering
+\caption{Adversarial results ($N=100$, mean over 2 seeds, 20 OODA steps, 50 queries/run; TTI $= 20$ indicates mean defector degree stayed $\ge 0.5$)}
+\label{tab:adv_results}
+\footnotesize
+\setlength{\tabcolsep}{7pt}
+\begin{tabular}{@{}llccccc@{}}
+\toprule
+\textbf{Attacker} & \textbf{Ratio} & \textbf{FPR (\%)} & \textbf{FNR (\%)} & \textbf{TTI} & \textbf{Hops} & \textbf{SSR (\%)} \\
+\midrule
+Naive / dropper / sleeper & 5\%  & 31.1 & 80.0  & 20 & 2.25 & 52 \\
+                          & 10\% & 33.3 & 95.0  & 20 & 2.17 & 56 \\
+                          & 20\% & 32.5 & 85.0  & 20 & 2.02 & 45 \\
+                          & 30\% & 24.3 & 78.3  & 20 & 2.34 & 57 \\
+\midrule
+Colluding Sybil           & 5\%  & 37.9 & 100.0 & 20 & 2.16 & 34 \\
+                          & 10\% & 30.0 & 100.0 & 20 & 1.99 & 54 \\
+                          & 20\% & 35.6 & 100.0 & 20 & 2.01 & 57 \\
+                          & 30\% & 36.4 & 100.0 & 20 & 1.91 & 57 \\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+We test four attacker classes at $5\text{--}30\%$ malicious fractions over $20$ OODA steps: \emph{naive liars} (advertise $k_{\mathrm{adv}}=3k+5$, drop all traffic, $T_{ij}=0.001$), \emph{intermittent droppers} (true degree, $50\%$ drops, $T_{ij}\approx 0.5$), \emph{colluding Sybils} (mutual $T_{ij}=1.0$, honest peers $T_{ij}=0.001$), and \emph{sleepers} (honest for $10$ steps until $k_i \ge 10$, then throttle to $T_{ij}=0.01$). Fig.~\ref{fig:adversarial} and Table~\ref{tab:adv_results} reveal a clear trade-off: search remains robust ($1.91\text{--}2.34$ hops, a $69\text{--}78\%$ reduction; $34\text{--}57\%$ SSR), whereas defector isolation is partial (FNR $78.3\text{--}100.0\%$, TTI $= 20$, Sybil FNR $100\%$, honest-peer FPR $24.3\text{--}37.9\%$). As explained in Proposition~\ref{prop:defector}, when $\delta=0.3$, the throughput penalty ($< 0.3$) is outweighed by degree centrality unless observed throughput overrides false degree claims. (Naive-liar, dropper, and sleeper runs produced identical topology and search trajectories under shared seeds.)
+
+\subsection{Containerized Prototype Validation (75--150 Docker Peers)}\label{sec:prototype_bench}
+
+\begin{figure*}[!t]
+\centering
+\includegraphics[width=0.58\textwidth]{figures/fig6_prototype_scalability}
+\caption{Prototype scalability: file-transfer latency, CPU/memory, message overhead, and churn recovery.}
+\label{fig:proto}
+\end{figure*}
+
+\begin{table}[!t]
+\centering
+\caption{Prototype benchmark (20 queries/size; per-container CPU/RAM)}
+\label{tab:proto}
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{tabularx}{\columnwidth}{@{}>{\raggedright\arraybackslash}Xccc@{}}
+\toprule
+\textbf{Metric} & \makecell{\textbf{75}\\\textbf{nodes}} & \makecell{\textbf{100}\\\textbf{nodes}} & \makecell{\textbf{150}\\\textbf{nodes}} \\
+\midrule
+File latency, mean (ms) & 0.006 & 0.006 & 0.024 \\
+File latency, median (ms) & 0.005 & 0.003 & 0.012 \\
+File latency, p95 (ms) & 0.015 & 0.017 & 0.077 \\
+Mean search hops & 2.00 & 1.88 & 2.50 \\
+TCP frames per query & 4.00 & 3.88 & 4.50 \\
+CPU load (\%) & 3.56 & 4.28 & 4.70 \\
+Memory (MB) & 36.3 & 41.9 & 44.8 \\
+Recovery after 10\% kill (s) & 0.38 & 0.50 & 0.75 \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+We deployed the Python/TCP SCOPE stack across 75, 100, and 150 Docker containers on an isolated virtual bridge with an event heartbeat tracker and React telemetry dashboard (Supplemental Material Fig.~S-2). Table~\ref{tab:proto} and Fig.~\ref{fig:proto} report benchmarks over 20 lookup queries per size: CPU stays between $3.56\text{--}4.70\%$, RAM within $36.3\text{--}44.8$~MB, lookups average $3.88\text{--}4.50$ TCP frames, and overlays recover from abrupt $10\%$ container kills in $0.38\text{--}0.75$~s. Because each size runs 20 queries over a single-host Docker bridge, latency figures ($0.006\text{--}0.024$~ms mean, $0.015\text{--}0.077$~ms p95) indicate protocol viability rather than wide-area WAN delays.
+
+%%=============================================================%%
+%% 6. CONCLUSION                                               %%
+%%=============================================================%%
+\section{Conclusion and Future Work}\label{sec:conclusion}
+
+SCOPE demonstrates that unstructured P2P overlays can jointly improve lookup efficiency, churn resilience, and bandwidth fairness through local strategic topology control. By embedding degree attraction, linear link cost, triadic clustering, and throughput reputation inside an asynchronous OODA loop, peers transform arbitrary initial graphs into nested core--periphery hierarchies with strictly bounded hub degrees ($k_{\max} \le 55$ at baseline).
+
+Multi-scale analysis characterizes both strengths and limits: at $N=500$, core--periphery formation succeeded in 100\% of trials, cutting APL by 51.1\% ($42.4\%$ at $N=300$), raising clustering over 40-fold, and reducing search hops by 77\%. Scaling to $N=10{,}000$ deepened APL compression ($54.00\% \to 62.41\% \to 66.04\%$) and maintained $35.6\text{--}36.4\%$ SSR as random baselines fell to $1.2\%$ (completing in $178.09 \pm 0.75$~s within $504.8$~MiB peak RSS), though fixed 50-step horizons attenuated Borgatti--Everett $\rho$ below $0.15$ at $N=5{,}000$ ($0.0854$) and $N=10{,}000$ ($0.0559$). Differential service widened free-rider economic separation by 18.5\% and preserved sub-2.34-hop routing up to 30\% malicious peers, while bounded throughput penalties ($< 0.3$) left defector isolation partial (24--38\% honest-node FPR). Containerized Docker evaluations (75--150 peers) verified lightweight operation and sub-second churn recovery. Future work will explore adaptive iteration schedules beyond $N=5{,}000$, compact neighbor sketches for wide-area deployments, non-quasi-static convergence proofs, and stronger Sybil deterrence.
+
+\FloatBarrier
+
+%%=============================================================%%
+%% ACKNOWLEDGMENT                                              %%
+%%=============================================================%%
+\section*{Acknowledgment}
+
+No external financial support was received for this study, and the authors declare no competing interests. Simulation scripts, Docker configurations, and datasets are publicly available at \url{https://github.com/Mayank08082004/SCOPE}.
+
+%%=============================================================%%
+%% REFERENCES                                                  %%
+%%=============================================================%%
+\bibliographystyle{IEEEtran}
+\bibliography{sn-bibliography}
+
+\end{document}

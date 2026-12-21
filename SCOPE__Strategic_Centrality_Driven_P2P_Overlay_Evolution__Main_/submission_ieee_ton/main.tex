@@ -1,0 +1,512 @@
+% Version: IEEE/ACM Transactions on Networking Manuscript (IEEEtran 10pt two-column)
+% Target Journal: IEEE/ACM Transactions on Networking (<= 10 pages free-of-charge limit)
+\documentclass[journal]{IEEEtran}
+
+%%%% Standard Packages
+\usepackage[T1]{fontenc}
+\ifdefined\pdfgentounicode
+  \input{glyphtounicode}
+  \pdfgentounicode=1
+\fi
+\usepackage{cite}
+\usepackage{graphicx}
+\graphicspath{{figures/}{./}}
+\usepackage{amsmath,amssymb,amsfonts}
+\interdisplaylinepenalty=2500
+\let\proof\relax
+\let\endproof\relax
+\usepackage{amsthm}
+\usepackage{xcolor}
+\usepackage{booktabs}
+\usepackage{algorithm}
+\usepackage{algorithmicx}
+\usepackage{algpseudocode}
+\usepackage{tabularx}
+\usepackage{makecell}
+\usepackage{placeins}
+\usepackage{url}
+\usepackage[hidelinks,unicode]{hyperref}
+
+%%%% Theorem Styles
+\theoremstyle{plain}
+\newtheorem{theorem}{Theorem}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{lemma}{Lemma}
+\newtheorem{corollary}{Corollary}
+
+\theoremstyle{remark}
+\newtheorem{remark}{Remark}
+
+\theoremstyle{definition}
+\newtheorem{definition}{Definition}
+
+\begin{document}
+
+\title{SCOPE: A Strategic Centrality-Driven Topology Optimization Framework for Adaptive Peer-to-Peer Network Evolution}
+
+\author{Mayank~Chauhan,
+        Samarth~Dave,
+        Miwa~Dharod,
+        Sheetal~Chaudhari,
+        and~Renuka~Pawar% <-this % stops a space
+\thanks{M.~Chauhan, S.~Dave, and M.~Dharod are with the Department of Computer Engineering, and S.~Chaudhari and R.~Pawar are with the Department of Computer Science and Engineering, Sardar Patel Institute of Technology, Mumbai 400058, India (e-mail: \{mayank.chauhan23, samarth.dave23, miwa.dharod23\}@spit.ac.in; \{sheetal\_chaudhari, renuka\_pawar\}@spit.ac.in).}}
+
+\markboth{IEEE/ACM Transactions on Networking}%
+{Chauhan \MakeLowercase{\textit{et al.}}: SCOPE: Strategic Centrality-Driven Topology Optimization}
+
+\maketitle
+
+%%=============================================================%%
+%% Abstract (150 - 250 words, no equations, tables, citations) %%
+%%=============================================================%%
+\begin{abstract}
+Unstructured peer-to-peer (P2P) overlays typically rely on heuristic neighbor selection, exposing them to excessive flooding overhead, long walk latencies, hub collapse, and free-riding. We present SCOPE (Strategic Centrality-driven Overlay P2P Evolution), an oracle-free decentralized topology optimization framework in which each peer runs an Observe--Orient--Decide--Act (OODA) control loop over bounded memory. Peers combine strictly local one-hop egocentric betweenness centrality, triadic closure, bilateral convex-cost link admission, optimistic Beta-EWMA Proof-of-Throughput gating, and handshake degree cross-checking to form decentralized core--periphery overlays without central coordination. Analytically, we establish an exact potential subgame with zero potential decreases across 4,347 tested moves, characterize finite termination of the asymmetric bilateral game under quasi-static evaluation, prove an unconditional adversary-proof degree ceiling that eliminates star collapse, and quantify multiplicative throughput dominance over legacy additive penalties. Paired with backtracking and a compact core-hub Bloom directory, SCOPE reaches 88.2\% search success at 500 peers in 3.97 hops and 4.95 messages per query, cutting query traffic by 207 times relative to Gnutella flooding at lower success and halving hops versus GIA while using 28\% less steady-state control traffic than Chord. Under 20\% malicious peers, SCOPE sustains 84.0--99.9\% forwarding goodput and 0.00--0.05\% honest isolation while lowering Sybil-to-honest exposure from 7.87 to 0.03 links. Experiments up to 10,000 peers confirm bounded degrees and constant gossip overhead while transparently exposing targeted hub-decapitation vulnerability and linear core-Bloom scaling.
+\end{abstract}
+
+\begin{IEEEkeywords}
+Peer-to-peer overlays, decentralized topology optimization, strategic network formation, differential service.
+\end{IEEEkeywords}
+
+%%=============================================================%%
+%% 1. INTRODUCTION                                             %%
+%%=============================================================%%
+\section{Introduction}\label{sec:intro}
+
+\subsection{Background and Motivation}
+
+Unstructured Peer-to-Peer (P2P) overlays avoid the rigid identifier-space maintenance of structured Distributed Hash Tables (DHTs) such as Chord \cite{stoica2001}, yet random or ping-pong membership leaves overlay topology unoptimized for lookup distance, overhead, and security \cite{ivkovic2001improving,hess2002enhancing,ali2022towards,anusha2023c3p}. Network science shows that average path length (APL), clustering, and centrality stratification govern routing efficiency \cite{watts1998,newman2003}, with core--periphery hierarchies compressing paths while bounding traffic concentration \cite{csermely2013structure,tang2019recent}. Leaving connectivity incidental forces unstructured overlays into a trilemma: flooding explodes messages, random walks stall on rare items \cite{lv2002search,thampi2009survey}, and free-riders consume capacity without forwarding \cite{buragohain2003game,singha2021new,middya2024truthful}.
+
+Capacity-adapted overlays such as GIA \cite{chawathe2003making} address static heterogeneity via biased walks and one-hop replication, but do not treat link formation as a strategic game against lying or colluding peers, nor do they enforce game-theoretic degree ceilings. Conversely, network formation games \cite{jackson1996,fabrikant2003,wang2025network} assume global visibility, static objectives, and benign peers.
+
+\subsection{Scientific Novelty, Necessity, and Contributions}
+
+\textbf{SCOPE} (Strategic Centrality-driven Overlay P2P Evolution) bridges this gap by unifying oracle-free centrality estimation, bilateral convex-cost admission, direct empirical reputation, and core-scoped lookup inside one asynchronous Observe--Orient--Decide--Act (OODA) control loop \cite{shanmughan2026agentic}. Unlike earlier heuristic or unilateral formulations—which suffer from star collapse (degree $> 250$ at $N=500$), global betweenness oracles, weak additive penalties, and low walk recall—every component in SCOPE serves a verifiable necessity demonstrated via ablation:
+\begin{enumerate}
+    \item \textbf{Oracle-Free Local Betweenness:} One-hop egocentric betweenness \cite{everett2005ego} computed purely from gossiped adjacency lists tracks global betweenness at Spearman $\rho_s = 0.956\text{--}0.972$ ($N=500, 300$), eliminating central trackers and matching or outperforming oracle-assisted wiring.
+    \item \textbf{Exact Potential Subgame \& Adversary-Proof Ceiling:} We separate an exact potential symmetric subgame ($\Phi(G)$, $0$ decreases across $4{,}347$ moves) from quasi-static asymmetric termination, and prove an unconditional convex-cost degree ceiling ($k_{\max}^* = 49, 37, 30$ for $\beta = 2.0, 2.5, 3.0$) that prevents star collapse even against degree-inflating attackers.
+    \item \textbf{Multiplicative Reputation \& Handshake Verification:} Optimistic Beta-EWMA forwarding estimates ($\hat{T}_{ij}^\eta$) paired with handshake neighbor-list cross-checking and quarantine eliminate cold-start lock-in, hold honest isolation at $0.00\text{--}0.05\%$, sustain $84.0\text{--}99.9\%$ packet goodput under $20\%$ attackers, and shrink Sybil-to-honest degree $262\times$ ($7.87 \to 0.03$).
+    \item \textbf{Core-Bloom Zero-Flooding Lookup:} Progressive degree-gradient routing with backtracking, one-hop tables, and core-hub Bloom directories raises search success rate (SSR) to $88.2\%$ ($3.97$ hops, $4.95$ msgs/query) at $N=500$, beating Gnutella flooding, $k$-walker random walks, GIA, and BA+Greedy on the SSR--overhead Pareto frontier.
+    \item \textbf{Multi-Scale, Hub-Failure, \& Prototype Analysis:} We quantify exact control bytes up to $N=10{,}000$, benchmark random churn against targeted top-$5\%/10\%$ hub decapitation (exposing a structural core fragility for future hardening), and report earlier 75--150 container Docker measurements characterizing lightweight TCP operation.
+\end{enumerate}
+
+%%=============================================================%%
+%% 2. RELATED WORK                                             %%
+%%=============================================================%%
+\section{Related Work}\label{sec:related}
+
+\subsection{P2P Search Protocols and Overlay Management}
+
+Gnutella flooding achieves recall at exponential message cost with Time-To-Live (TTL), whereas $k$-walker random walks curb fan-out at high latency variance \cite{ivkovic2001improving,hess2002enhancing,lv2002search,thampi2009survey}. GIA \cite{chawathe2003making} adds capacity-biased walks, dynamic topology adaptation, and one-hop index replication, yet omits strategic cost bounds and adversarial verification. Centrality-aware routing \cite{miao2011leveraging,nguyen2013centrality}, meta-heuristic lookup \cite{naveena2024adaptive}, queueing models \cite{ma2024performance}, and peer classification \cite{ali2022towards,anusha2023c3p} generally operate on fixed graphs or rely on global statistics. Recent work revives P2P pair-push trees for live video \cite{zhang2024reviving} and co-designs discrete space-terrestrial routing \cite{li2024dynamic}. SCOPE differs by co-evolving general lookup overlays using local egocentric betweenness \cite{everett2005ego} and core-scoped Bloom summaries with explicit byte accounting.
+
+\subsection{Incentives and Free-Riding Deterrence}
+
+Non-cooperative P2P games trade download utility against upload effort \cite{park2010game}, while differential service \cite{buragohain2003game}, $Geo/Geo/1+1$ scheduling \cite{shen2024performance}, evolutionary double auctions \cite{koochaksaraei2024efficient}, offloading games \cite{aittemghart2025optimization}, and truthful auctions \cite{singha2021new,middya2024truthful} price bandwidth without coupling forwarding proofs to neighbor admission. Ledger-based incentives \cite{yousafzai2023blockchain} and traffic-aware Merkle proofs \cite{mizrahi2024traffic} reduce verification overhead but add cryptographic consensus costs. SCOPE instead couples direct ACK-based Beta-EWMA reputation multiplicatively into link utility and continuously schedules forwarding bandwidth via a logistic curve.
+
+\subsection{Strategic Network Formation and Agentic Control}
+
+Classical network formation models \cite{jackson1996,fabrikant2003} and centrality-maximizing games \cite{wang2025network} establish static equilibrium existence without churn, packet forwarding, or Byzantine adversaries. Autonomous networking adopts BDI/OODA cycles \cite{bandi2025rise,shanmughan2026agentic}, yet deep RL or LLM controllers introduce inference latency and nondeterminism on control paths. SCOPE embeds deterministic OODA rewiring with bounded memory and explicit bilateral acceptance.
+
+\subsection{Core--Periphery Structure and Scalability}
+
+Core--periphery hierarchies balance short diameter with structural organization \cite{csermely2013structure,tang2019recent,borgatti2000}. Distributed discovery \cite{garcia2024servicenet}, scale-free survivability \cite{yu2022scalefree}, flash-crowd controllers \cite{ansari2023fuzzy}, motif-based robust IoT evolution \cite{chen2024distributed}, and consensus-graph optimization \cite{wang2025communication} improve scalability, while treeification protocols such as HPC5 \cite{shaw2023hpc5} risk single-hub bottlenecks. Table-free bilateral admission with Jaccard clustering lets SCOPE form bounded-degree, multi-hub cores while honestly exposing core-decapitation trade-offs under targeted attack.
+
+%%=============================================================%%
+%% 3. PROPOSED SCOPE FRAMEWORK                                 %%
+%%=============================================================%%
+\section{Proposed SCOPE Framework}\label{sec:framework}
+
+\subsection{System Model and Strictly Local Ego-Betweenness}
+
+We represent the overlay as an undirected graph $G = (V, E)$, $V = \{1,\ldots,N\}$, where peer $i$ maintains active links $\mathcal{N}_i = \{j \mid (i,j)\in E\}$ of degree $k_i = |\mathcal{N}_i|$ and bounded gossip memory $M_i \subset V \setminus \{i\}$ ($|M_i| \le M_{\max}=100$). Fig.~\ref{fig:system_architecture} illustrates the peer stack (extended deployment diagrams appear in Supplemental Material Figs.~S-1 and S-2).
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{Fig1.png}
+\caption{Distributed multi-agent architecture and OODA control flow of SCOPE.}
+\label{fig:system_architecture}
+\end{figure}
+
+To eliminate any global centrality oracle, peer $i$ computes its own normalized one-hop egocentric betweenness \cite{everett2005ego} solely from its neighbor set $\mathcal{N}_i$ and mutual links among neighbors exchanged via gossip:
+\begin{equation}
+    B_i^{\mathrm{ego}} = \frac{1}{\binom{k_i}{2}}
+    \sum_{\substack{\{v,w\}\subset\mathcal{N}_i \\ (v,w)\notin E}}
+    \frac{1}{1 + |\mathcal{N}_i \cap \mathcal{N}_v \cap \mathcal{N}_w|},
+    \label{eq:ego_bc}
+\end{equation}
+for $k_i \ge 2$ (and $0$ otherwise). Each term counts the inverse number of length-2 paths inside $i$'s ego graph connecting non-adjacent neighbors $(v,w)$, requiring $O(k_i^2)$ local work and zero network-wide traversal.
+
+\subsection{OODA Loop, Bilateral Admission, and Handshake Verification}
+
+On each asynchronous cycle, an active peer $i$ (sampled at rate $\rho_{\mathrm{act}}=0.20$) executes:
+\begin{enumerate}
+    \item \textbf{Observe:} Exchanges neighbor lists and $B_n^{\mathrm{ego}}$ with each $n\in\mathcal{N}_i$ (32~B header plus 14~B/entry) to refresh $M_i$. If an advertised degree violates $k_n^{\mathrm{adv}} > 2|\mathcal{N}_n^{\mathrm{obs}}| + 2$ (beyond benign churn drift), $i$ adds $n$ to its local quarantine set $\mathcal{Q}_i$.
+    \item \textbf{Quarantine Eviction:} If $\mathcal{N}_i \cap \mathcal{Q}_i \neq \emptyset$, peer $i$ evicts a quarantined neighbor and attempts replacement with the highest-utility verified candidate in $M_i \setminus (\mathcal{N}_i \cup \mathcal{Q}_i)$.
+    \item \textbf{Orient \& Decide:} Identifies the weakest droppable neighbor $j^* = \arg\min_{j \in \mathcal{D}_i} U_i(j)$ where $\mathcal{D}_i = \{j\in\mathcal{N}_i \mid j\in\mathcal{Q}_i \text{ or } k_j > k_{\min}\}$ ($k_{\min}=1$ prevents stranding honest leaves at degree $0$), and ranks up to $12$ sampled candidates $c \in M_i \setminus (\mathcal{N}_i \cup \mathcal{Q}_i)$.
+    \item \textbf{Handshake \& Bilateral Act:} For candidates clearing hysteresis $\epsilon=0.10$ (floor $0.01$),
+    \begin{equation}
+        U_i(c) - U_i(j^*) > \epsilon \cdot \max\bigl(0.01,\, |U_i(j^*)|\bigr),
+        \label{eq:hysteresis}
+    \end{equation}
+    peer $i$ requests $c$'s neighbor list to compute cross-checked degree $k_c^{\mathrm{eff}} = \min(k_c^{\mathrm{adv}}, |\mathcal{N}_c^{\mathrm{obs}}|)$, quarantining $c$ on blatant inflation, and re-verifies Eq.~\eqref{eq:hysteresis}. Peer $c$ accepts via \textsc{SwapAck} iff $i \notin \mathcal{Q}_c$ and either $k_c < k_{\min}$ or its bilateral convex-cost admission gain is strictly positive (Eq.~\eqref{eq:admission}).
+\end{enumerate}
+
+\subsection{Multiplicative Utility and Optimistic Beta-EWMA Reputation}
+
+Peer $i$ tracks \emph{only direct} packet-forwarding ACKs to neighbor $j$ (immune to hearsay/Sybil ratings) using an exponentially decayed Beta-EWMA model with decay $\lambda = 0.70$ and optimistic prior $(a_0, b_0) = (3.0, 0.1)$ (initial $\hat{T}_{ij} = 0.968$, avoiding cold-start lock-in on unseen honest hubs while triggering quarantine after three consecutive drops):
+\begin{equation}
+    a_{ij} \leftarrow \lambda a_{ij} + \mathbb{I}_{\mathrm{ack}}, \quad
+    b_{ij} \leftarrow \lambda b_{ij} + (1 - \mathbb{I}_{\mathrm{ack}}), \quad
+    \hat{T}_{ij} = \mathrm{clip}\!\left(\frac{a_{ij}}{a_{ij}+b_{ij}},\, \epsilon_T,\, 1\right),
+    \label{eq:beta_ewma}
+\end{equation}
+with $\epsilon_T = 0.001$. Once $i$ records at least $3$ observations of $j$ and $a_{ij}/(a_{ij}+b_{ij}) < \tau_q = 0.45$, peer $i$ places $j$ in $\mathcal{Q}_i$.
+
+Peer $i$'s partner utility gates centrality and clustering rewards \emph{multiplicatively} by $\hat{T}_{ij}^\eta$ ($\eta = 2.0$):
+\begin{equation}
+\begin{aligned}
+    U_i(j) &= \hat{T}_{ij}^{\eta}\,\alpha\bigl[\ln(1 + k_j^{\mathrm{eff}}) + \omega_B B_j^{\mathrm{ego}}\bigr] \\
+           &\quad + \gamma \hat{T}_{ij} S_{ij} - \frac{\beta}{k_0}\bigl(k_i - \tfrac{1}{2}\bigr),
+\end{aligned}
+\label{eq:scope_utility}
+\end{equation}
+where $S_{ij} = |\mathcal{N}_i \cap \mathcal{N}_j|/|\mathcal{N}_i \cup \mathcal{N}_j|$ is Jaccard similarity, $\omega_B = 0.5$, $k_0 = 10$, and the last term is the marginal step of convex maintenance cost $C(k) = \frac{\beta}{2k_0} k^2$. Note that Eq.~\eqref{eq:scope_utility} replaces the legacy linear penalty $\beta(k_i/k_0)$ and weak additive term $\delta T_{ij}$ ($\delta = 0.3$). When peer $c$ receives a \textsc{SwapReq} from $i$, bilateral admission evaluates $c$'s own marginal degree gain against convex cost:
+\begin{equation}
+\begin{aligned}
+    \Delta U_c^{\mathrm{adm}}(i) &= \hat{T}_{ci}^{\eta}\,\alpha\bigl[\ln(k_c + 2) + \omega_B B_i^{\mathrm{ego}}\bigr] \\
+           &\quad + \gamma \hat{T}_{ci} S_{ci} - \frac{\beta}{k_0}\bigl(k_c + \tfrac{1}{2}\bigr) > 0.
+\end{aligned}
+\label{eq:admission}
+\end{equation}
+
+\subsection{Progressive Zero-Flooding Routing and Differential Service}
+
+To resolve lookups without network-wide flooding, Algorithm~\ref{alg:routing} defines three progressive modes: \emph{Greedy} (single-path degree ascent), \emph{BT+1hop} (adds backtracking with timeout bypass and live one-hop neighbor tables), and \emph{CoreBloom} (adds compact Bloom filters at $1\%$ false-positive rate summarizing each core hub $k_h \ge k_0$ and its one-hop leaves, synchronized across core hubs every $10$ iterations). Every Bloom false-positive jump is charged exact physical shortest-path hops and query bytes. Concurrently, upload forwarding capacity follows the continuous logistic curve:
+\begin{equation}
+    B(k) = B_{\min} + \frac{L - B_{\min}}{1 + e^{-\kappa(k - k_0)}},
+    \label{eq:incentive}
+\end{equation}
+with $L=100$~Mbps, $B_{\min}=1$~Mbps, $\kappa=0.5$, and $k_0=10$ ($B(2)=1.79$~Mbps, $B(10)=50.50$~Mbps, $B(k\ge 20)\approx 100$~Mbps).
+
+\begin{algorithm}[!t]
+\caption{Progressive CoreBloom Lookup (Zero Peripheral Flooding)}
+\label{alg:routing}
+\footnotesize
+\begin{algorithmic}[1]
+\Require Source $s$, target $t$, core set $C = \{v : k_v \ge k_0\}$, hub Bloom maps $\{F_h\}_{h\in C}$, $\mathrm{TTL}=20$, $\mathrm{BT}_{\max}=12$
+\State $v \leftarrow s$; $\mathit{path} \leftarrow [s]$; $\mathit{dead}, \mathit{seenC} \leftarrow \emptyset$; $b \leftarrow 0$
+\While{$\mathrm{hops} < \mathrm{TTL}$ \textbf{and} $b \le \mathrm{BT}_{\max}$}
+    \If{$v$ drops silently} \textbf{backtrack} on $\mathit{path}$, add $v$ to $\mathit{dead}$, $b \leftarrow b{+}1$; \textbf{continue} \EndIf
+    \If{$t \in \mathcal{N}_v$} forward directly; \textbf{return} success \EndIf
+    \If{$\exists n \in \mathcal{N}_v \setminus (\mathit{dead} \cup \mathcal{Q}_v)$ with $t \in \mathcal{N}_n$} forward via $n$; \textbf{return} success \EndIf
+    \If{$v \in C \setminus \mathit{seenC}$}
+        \State $\mathit{seenC} \leftarrow \mathit{seenC} \cup \{v\}$
+        \For{each $h \in C \setminus (\{v\} \cup \mathcal{Q}_v)$ with $t \in F_h$}
+            \State route along shortest path $(v \rightsquigarrow h)$ within remaining $\mathrm{TTL}$
+            \If{$h$ honest \textbf{and} $t \in \mathcal{N}_h$} forward to $t$; \textbf{return} success \EndIf
+        \EndFor
+    \EndIf
+    \State choose $n \in \mathcal{N}_v \setminus (\mathit{path} \cup \mathit{dead} \cup \mathcal{Q}_v)$ favoring unvisited core hubs, else max $k_n^{\mathrm{eff}}$; if none, backtrack ($b \leftarrow b{+}1$)
+\EndWhile
+\State \textbf{return} failure
+\end{algorithmic}
+\end{algorithm}
+
+%%=============================================================%%
+%% 4. GAME-THEORETIC ANALYSIS                                  %%
+%%=============================================================%%
+\section{Game-Theoretic Analysis and Structural Bounds}\label{sec:game_theory}
+
+\subsection{Exact Potential Subgame vs. Full Bilateral Game}
+
+Asymmetric partner-degree terms $\ln(1 + k_j)$ break exact additive symmetry in general network formation games \cite{monderer1996}. Rather than obscuring this distinction, we analyze the \emph{exact potential core subgame} alongside the full asynchronous bilateral game $\Gamma = (V, \mathcal{G}_N, \{\mathcal{S}_i\}, \{U_i\})$ with bilateral acceptance Eq.~\eqref{eq:admission}. Complete proofs appear in Supplemental Material Section~S-I.
+
+\begin{theorem}[Exact Potential Core Subgame]
+Consider the cooperative symmetric edge-formation subgame on finite $G = (V, E) \in \mathcal{G}_N$ ($\hat{T}_{ij} \equiv 1$, $\omega_B = 0$), where adding edge $e=(u,v)$ occurs iff $\Delta u_u + \Delta u_v > \Delta_{\min}$ and deletion occurs iff $-(\Delta u_u + \Delta u_v) > \Delta_{\min}$ under node marginal benefit $\alpha \ln(1+k_v)$ and convex cost $C(k_v) = \frac{\beta}{2k_0}k_v^2$, plus triadic reward $\gamma |\mathcal{N}_u \cap \mathcal{N}_v|$. Then $\Gamma_{\mathrm{sym}}$ is an \emph{exact potential game} \cite{monderer1996} with potential function
+\begin{equation}
+    \Phi(G) = \sum_{v \in V}\!\left[ \sum_{r=1}^{k_v} \alpha \ln(1 + r) - \frac{\beta}{2k_0} k_v^2 \right] + \gamma T_{\triangle}(G),
+    \label{eq:potential}
+\end{equation}
+where $T_{\triangle}(G)$ is the triangle count. Every accepted edge move strictly increases $\Phi(G)$ by more than $\Delta_{\min}$, guaranteeing unconditional finite-time convergence to a pure-strategy pairwise-stable Nash equilibrium without any quasi-static assumption.
+\label{thm:potential}
+\end{theorem}
+
+\begin{proof}[Proof Summary]
+Adding $(u,v)$ increments $k_u$ and $k_v$ by $1$ and creates exactly $|\mathcal{N}_u \cap \mathcal{N}_v|$ new triangles. Therefore $\Phi(G + uv) - \Phi(G) = [\alpha \ln(k_u+2) - \frac{\beta}{k_0}(k_u+\tfrac{1}{2})] + [\alpha \ln(k_v+2) - \frac{\beta}{k_0}(k_v+\tfrac{1}{2})] + \gamma |\mathcal{N}_u \cap \mathcal{N}_v|$, matching the exact bilateral gain (with the identical negative for deletions). Since $\Phi(G)$ is bounded above on finite $\mathcal{G}_N$, accepted moves cannot cycle and must terminate in at most $(\Phi_{\max} - \Phi(G_0))/\Delta_{\min}$ steps.
+\end{proof}
+
+\begin{theorem}[Quasi-Static Termination of Full Bilateral Game]
+In the full asymmetric game $\Gamma$ with finite $N$, bounded memory $|M_i| \le M_{\max}$, and hysteresis $\epsilon = 0.10$ ($\Delta_{\min} = \epsilon \cdot 0.01 = 10^{-3}$), assume partner-side attributes $(k_j^{\mathrm{eff}}, B_j^{\mathrm{ego}}, S_{ij}, \hat{T}_{ij})$ evolve quasi-statically during a decision pass. Then every unilateral swap clears $\Delta U_i > \Delta_{\min}$ within a compact utility range $[U_{\min}, U_{\max}]$, preventing reversal and terminating in finite steps at an $\epsilon$-Nash equilibrium \cite{blume1993}.
+\label{thm:nash}
+\end{theorem}
+
+\begin{remark}
+Theorem~\ref{thm:potential} removes the quasi-static assumption for the symmetric core mechanism matching Eq.~\eqref{eq:admission}, while Theorem~\ref{thm:nash} covers the asymmetric partner-ranking layer. Under concurrent multi-peer updates with live reputation feedback, Section~\ref{sec:exp_conv} verifies convergence empirically via swap decay and per-node equilibrium regret.
+\end{remark}
+
+\subsection{Unconditional Adversary-Proof Degree Ceiling}
+
+Unlike linear-cost unilateral rules that fail to prevent hub explosion, bilateral convex-cost admission bounds node degrees unconditionally.
+
+\begin{theorem}[Exact Unconditional Degree Ceiling]
+Under bilateral admission Eq.~\eqref{eq:admission} with $\alpha, \beta, k_0 > 0$, $\gamma, \omega_B \ge 0$, and $\eta \ge 0$, let $k_{\max}^* \ge 1$ be the unique smallest integer satisfying
+\begin{equation}
+    \frac{\beta}{k_0}\!\left(k_{\max}^* + \tfrac{1}{2}\right) \;\ge\; \alpha\bigl[\ln(k_{\max}^* + 2) + \omega_B\bigr] + \gamma.
+    \label{eq:exact_ceiling}
+\end{equation}
+Then starting from any graph with $\max_v k_v \le k_{\max}^*$, no honest peer ever accepts an edge raising its degree above $k_{\max}^*$, regardless of network size $N$ or any adversary's advertised degree.
+\label{thm:ceiling}
+\end{theorem}
+
+\begin{proof}[Proof Summary]
+Since $\hat{T}_{ci} \le 1$, $B_i^{\mathrm{ego}} \le 1$, and $S_{ci} \le 1$ hold unconditionally (none depends on $k_i^{\mathrm{adv}}$), $\Delta U_c^{\mathrm{adm}}(i) \le \alpha[\ln(k_c+2)+\omega_B]+\gamma - \frac{\beta}{k_0}(k_c+\tfrac{1}{2}) \equiv g(k_c)$. Because $g'(k) = \frac{\alpha}{k+2} - \frac{\beta}{k_0}$ is strictly decreasing, $g(k)$ is strictly concave and crosses zero exactly once into negative values at $k_{\max}^*$. Thus $\Delta U_c^{\mathrm{adm}}(i) \le 0$ for all $k_c \ge k_{\max}^*$. At $(\alpha=2.0, \gamma=1.0, \omega_B=0.5, k_0=10)$: $\beta=2.0 \Rightarrow k_{\max}^* = 49$ ($g(48)=+0.124, g(49)=-0.036$); $\beta=2.5 \Rightarrow k_{\max}^* = 37$; $\beta=3.0 \Rightarrow k_{\max}^* = 30$.
+\end{proof}
+
+\subsection{Multiplicative Throughput Gating vs. Additive Penalty}
+
+\begin{proposition}[Adversarial Utility Suppression]
+Consider a packet-dropping peer $d$ with $\hat{T}_{id} \le \epsilon_T = 0.001$ versus an honest peer $h$ with $\hat{T}_{ih} \ge 0.90$ and identical true attributes ($k_h = k_d$). Under legacy additive weighting ($\delta=0.3$), $U_i^{\mathrm{add}}(h) - U_i^{\mathrm{add}}(d) < \delta(1-\epsilon_T) < 0.30$, which is easily overwhelmed by a degree lie $k_d^{\mathrm{adv}} = 3k_d + 5$ (worth $\alpha\ln((3k_d+6)/(k_d+1)) \approx 2.60$ at $k_d = 3$). Under SCOPE's multiplicative gate ($\eta = 2.0$) in Eq.~\eqref{eq:scope_utility}, $d$'s entire centrality reward is scaled by $\hat{T}_{id}^2 \le 10^{-6}$, guaranteeing $U_i(h) - U_i(d) \ge 0.81\,\alpha[\ln(1+k_h)+\omega_B B_h^{\mathrm{ego}}] - 10^{-6}\alpha[\ln(1+k_d^{\mathrm{adv}})+\omega_B]$, so honest peers dominate even against unbounded degree inflation once three direct drops are observed and cross-checked.
+\label{prop:mult_gating}
+\end{proposition}
+
+%%=============================================================%%
+%% 5. PERFORMANCE EVALUATION                                   %%
+%%=============================================================%%
+\section{Performance Evaluation}\label{sec:eval}
+
+\subsection{Methodology, Baselines, and Metrics}
+
+All simulations execute our reproducible, oracle-free Python engine (\texttt{src/scope\_v2.py}) with explicit seeds on an Apple M2 Pro host (16~GB RAM). Table~\ref{tab:setup} lists parameters and shared wire-size constants applied uniformly across SCOPE and all P2P protocol baselines (\texttt{tests/p2p\_baselines.py}): \textbf{Gnutella-Flood} ($\mathrm{TTL}=3,5$), \textbf{$k$-Walker Random Walk} ($k=1,4$, $\mathrm{TTL}=20$) \cite{lv2002search}, \textbf{GIA} (capacity-adapted overlay, one-hop index replication, biased walk) \cite{chawathe2003making}, \textbf{BA+Greedy} (static Barab{\'a}si--Albert \cite{barabasi1999}, $m=2$), and \textbf{Chord DHT} (16-bit ring, $\lceil\log_2 N\rceil$ fingers, 4-node successor list) \cite{stoica2001}. Forwarding throughput is measured in actual delivered Mbps over a 1.0~s epoch with 8~KB chunks and logistic upload budgets Eq.~\eqref{eq:incentive} (no ground-truth defector flags read by peers).
+
+We report: APL, CC, giant-component fraction (\textbf{GC}), assortativity $r$, Borgatti--Everett correlation $\rho$ \cite{borgatti2000}, SSR, mean hops, messages and bytes per query, control bytes/node/iter, equilibrium regret (best improving swap gain above Eq.~\eqref{eq:hysteresis}), honest-node isolation (\textbf{FPR}: honest $k=0$), malicious honest-link exposure (\textbf{FNR$_H$}: attackers with $\ge 1$ honest link; total degree FNR$_T$ in Supplemental Material), time-to-isolation (\textbf{TTI}: first step with mean malicious-to-honest degree $< 0.5$), forwarding goodput ratio, and delivered hub/leaf/malicious Mbps.
+
+\begin{table}[t]
+\centering
+\caption{Simulation Parameters and Shared Protocol Message Sizes}
+\label{tab:setup}
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{tabularx}{\columnwidth}{@{}>{\raggedright\arraybackslash}p{0.37\columnwidth}>{\raggedright\arraybackslash}X@{}}
+\toprule
+\textbf{Parameter} & \textbf{Setting} \\
+\midrule
+Initial graph / scales & Connected ER $G(N,4/N)$; $N=300, 500, 1\text{k}, 5\text{k}, 10\text{k}$ \\
+Control / memory & $\rho_{\mathrm{act}}=0.20$, $|M_i|\le 100$, $12$ sampled cand., $\epsilon=0.10$, $k_{\min}=1$ \\
+Baseline weights & $\alpha=2.0, \beta=2.0, \gamma=1.0, \omega_B=0.5, k_0=10, \eta=2.0$ \\
+Reputation / quarantine & Beta-EWMA $(3.0,0.1)$, $\lambda=0.70$, $\tau_q=0.45$, min obs $=3$ \\
+Forwarding workload & $4N$ 2-hop flows/iter, 8~KB chunks, 1.0~s epoch, $B(k)$ Eq.~\eqref{eq:incentive} \\
+Lookup / Bloom & $200$ queries/seed, $\mathrm{TTL}=20$, $\mathrm{BT}_{\max}=12$, $1\%$ FP, 10-iter epoch \\
+Wire sizes (all protos) & Qry hdr $64$~B, ACK $24$~B, BT $48$~B, Ctrl hdr $32$~B, Gossip $14$~B/entry \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Convergence, Degree Ceiling, Ego-BC, and Ablation}\label{sec:exp_conv}
+
+\begin{figure*}[!t]
+\centering
+\includegraphics[width=0.95\textwidth]{figures/v2_fig_convergence_egobc.pdf}
+\caption{Convergence, degree bounds, and oracle-free centrality fidelity: (a) swaps per iteration ($N=500$, 10 seeds, mean $\pm$ std); (b) observed peak degree vs. theoretical ceiling $k_{\max}^*$ across $\beta \in \{2.0, 2.5, 3.0\}$ compared with unilateral v1-style star collapse; (c) Spearman $\rho_s$ between local one-hop ego-BC and global betweenness across iterations.}
+\label{fig:conv_egobc}
+\end{figure*}
+
+\begin{table*}[!t]
+\centering
+\caption{Component-Necessity Ablation ($N=500$, 5 seeds, 60 iterations, mean $\pm$ std)}
+\label{tab:ablation}
+\footnotesize
+\setlength{\tabcolsep}{5.2pt}
+\begin{tabular}{@{}lcccccccc@{}}
+\toprule
+\textbf{Variant} & \textbf{GC (\%)} & \textbf{Max Deg.} & \textbf{Iso. (\%)} & \textbf{APL} & \textbf{Assort. $r$} & \textbf{BE $\rho$} & \textbf{CoreBloom SSR (\%)} & \textbf{Hops / Msgs} \\
+\midrule
+\textbf{SCOPE v2 (Full)} & $94.8 \pm 1.7$ & $\mathbf{40.0 \pm 0.0}$ & $\mathbf{0.0}$ & $3.29 \pm 0.02$ & $-0.587 \pm 0.034$ & $0.189 \pm 0.005$ & $\mathbf{89.7 \pm 4.4}$ & $3.90 / 4.97$ \\
+SCOPE-GlobalBC (oracle) & $92.2 \pm 1.9$ & $39.6 \pm 0.5$ & $0.0$ & $3.23 \pm 0.02$ & $-0.477 \pm 0.026$ & $0.185 \pm 0.006$ & $86.0 \pm 5.0$ & $3.74 / 4.87$ \\
+SCOPE-NoBC ($\omega_B=0$) & $92.4 \pm 1.4$ & $35.8 \pm 0.8$ & $0.0$ & $3.38 \pm 0.01$ & $-0.522 \pm 0.028$ & $0.174 \pm 0.004$ & $84.2 \pm 1.4$ & $4.29 / 5.61$ \\
+SCOPE-NoCluster ($\gamma=0$) & $93.6 \pm 1.2$ & $39.0 \pm 0.0$ & $0.0$ & $3.30 \pm 0.00$ & $-0.573 \pm 0.013$ & $0.187 \pm 0.006$ & $86.8 \pm 5.8$ & $4.04 / 5.22$ \\
+SCOPE-v1-Unilateral & $97.2 \pm 0.8$ & $257.4 \pm 24.6$ & $1.3$ & $2.50 \pm 0.03$ & $-0.538 \pm 0.047$ & $0.249 \pm 0.011$ & $94.7 \pm 1.9$ & $2.62 / 3.23$ \\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+\textbf{Exact Potential Subgame Verification:} Across 5 seeds ($N=100$, $1{,}000$ proposals/seed) running Theorem~\ref{thm:potential}'s symmetric subgame, $866\text{--}876$ moves were accepted per seed ($4{,}347$ total) with \textbf{zero potential decreases}; $\Phi(G)$ increased monotonically from $747.4\text{--}937.2$ to $6{,}751.7\text{--}6{,}991.3$ with $\max_v k_v = 33\text{--}35 \le 49$.
+
+\textbf{Full Bilateral Convergence \& Ego-BC:} Fig.~\ref{fig:conv_egobc}(a) shows accepted swaps decaying rapidly over $80$ iterations ($10$ seeds). At step $80$, $N=300$ terminates at $1.2 \pm 0.9$ swaps/iter with $93.7\% \pm 1.3\%$ zero-regret nodes (mean regret $0.070$), $r=-0.593$, $\rho=0.235$, APL $4.28 \to 3.04$ ($-29.1\%$), and $0.0$ isolated honest peers; $N=500$ reaches $3.5 \pm 1.1$ swaps/iter with $94.3\% \pm 0.9\%$ zero-regret nodes (mean regret $0.069$), $r=-0.540$, $\rho=0.181$, APL $4.68 \to 3.29$ ($-29.6\%$), and $0.0$ isolated honest peers. Fig.~\ref{fig:conv_egobc}(c) confirms that strictly local one-hop ego-BC rises from $\rho_s = 0.247 \pm 0.042$ (random ER, step $0$) to $0.963 \pm 0.018$ (step $60$) and $0.956 \pm 0.024$ (step $80$) at $N=500$ ($0.972 \pm 0.023$ at $N=300$), validating Eq.~\eqref{eq:ego_bc} without global graph visibility.
+
+\textbf{Ceiling Enforcement \& Necessity Ablation:} Fig.~\ref{fig:conv_egobc}(b) verifies Theorem~\ref{thm:ceiling} on $15/15$ runs with zero violations: peak degree reaches $40.0 \pm 0.0 \le 49$ ($\beta=2.0$), $30.4 \pm 0.5 \le 37$ ($\beta=2.5$), and $24.0 \pm 0.7 \le 30$ ($\beta=3.0$). Table~\ref{tab:ablation} proves each component's role: removing betweenness (\emph{NoBC}) worsens APL ($3.29 \to 3.38$), $\rho$ ($0.189 \to 0.174$), and SSR ($89.7\% \to 84.2\%$); removing triadic closure (\emph{NoCluster}) lowers SSR to $86.8\%$ and raises hops ($4.04$); \emph{SCOPE-v2-Full} matches or beats the global-BC oracle ($89.7\%$ vs.\ $86.0\%$ SSR, $-0.587$ vs.\ $-0.477$ assortativity). Crucially, \emph{SCOPE-v1-Unilateral} collapses $51\%$ of the network onto a single hub ($k_{\max}=257.4 \pm 24.6$) and isolates $1.3\%$ of honest peers even without attackers (its high $94.7\%$ SSR reflects centralized star routing that collapses catastrophically under attack, Table~\ref{tab:adv}). Note that $k_{\min}=1$ eliminates degree-0 honest isolation ($0.0\%$) while leaving $\approx 5\%$ detached pairs ($\mathrm{GC}=94.8\%$), accounting for the remaining $\approx 10\%$ query misses.
+
+\subsection{Head-to-Head Comparison with Established P2P Protocols}\label{sec:exp_p2p}
+
+\begin{figure*}[!t]
+\centering
+\includegraphics[width=0.92\textwidth]{figures/v2_fig_p2p_comparison.pdf}
+\caption{Head-to-head P2P protocol comparison ($N=500$, 5 seeds, 200 queries/seed): (a) lookup SSR vs. messages/query (log scale); (b) steady-state control overhead in bytes per node per iteration (SCOPE-CoreBloom includes amortized 10-iteration Bloom epoch cost).}
+\label{fig:p2p}
+\end{figure*}
+
+\begin{table*}[!t]
+\centering
+\caption{P2P Protocol Comparison ($N=500$, 5 seeds, 200 queries/seed, $\mathrm{TTL}=20$ except Flooding, mean $\pm$ std)}
+\label{tab:p2p}
+\footnotesize
+\setlength{\tabcolsep}{5.2pt}
+\begin{tabular}{@{}lcccccc@{}}
+\toprule
+\textbf{Protocol} & \textbf{SSR (\%)} & \textbf{Avg. Hops} & \textbf{Msgs / Query} & \textbf{Bytes / Query} & \textbf{Ctrl B/Node/Iter} & \textbf{Bloom Epoch B/Node} \\
+\midrule
+SCOPE-Greedy & $66.8 \pm 6.9$ & $9.62 \pm 0.34$ & $11.95 \pm 0.51$ & $781.1 \pm 32.0$ & $299.8 \pm 7.9$ & $0.0$ \\
+SCOPE-BT+1hop & $89.3 \pm 5.2$ & $4.61 \pm 0.29$ & $5.33 \pm 0.37$ & $360.4 \pm 21.9$ & $299.8 \pm 7.9$ & $0.0$ \\
+\textbf{SCOPE-CoreBloom} & $\mathbf{88.2 \pm 5.7}$ & $\mathbf{3.97 \pm 0.15}$ & $\mathbf{4.95 \pm 0.52}$ & $\mathbf{336.0 \pm 30.7}$ & $\mathbf{316.0 \pm 9.4}$ & $162.8 \pm 16.7$ \\
+Gnutella-Flood ($\mathrm{TTL}=3$) & $12.9 \pm 2.7$ & $2.64 \pm 0.14$ & $102.10 \pm 8.97$ & $6{,}537.4 \pm 574.0$ & $52.5 \pm 1.5$ & $0.0$ \\
+Gnutella-Flood ($\mathrm{TTL}=5$) & $80.1 \pm 2.7$ & $4.24 \pm 0.08$ & $1{,}027.63 \pm 125.19$ & $65{,}787.4 \pm 8{,}012.5$ & $52.5 \pm 1.5$ & $0.0$ \\
+RW-1 ($\mathrm{TTL}=20$) & $4.1 \pm 1.0$ & $10.86 \pm 1.77$ & $19.62 \pm 0.14$ & $1{,}256.8 \pm 8.4$ & $64.0 \pm 0.0$ & $0.0$ \\
+RW-4 ($\mathrm{TTL}=20$) & $13.5 \pm 3.9$ & $10.49 \pm 1.07$ & $78.52 \pm 0.53$ & $5{,}028.5 \pm 32.8$ & $64.0 \pm 0.0$ & $0.0$ \\
+GIA \cite{chawathe2003making} & $63.8 \pm 5.3$ & $9.04 \pm 0.38$ & $13.00 \pm 0.81$ & $846.9 \pm 50.6$ & $86.1 \pm 3.4$ & $0.0$ \\
+BA+Greedy (static) & $54.4 \pm 4.2$ & $7.13 \pm 0.83$ & $12.96 \pm 0.83$ & $842.2 \pm 52.2$ & $0.0$ & $0.0$ \\
+Chord DHT \cite{stoica2001} & $100.0 \pm 0.0$ & $4.15 \pm 0.11$ & $4.15 \pm 0.11$ & $289.7 \pm 6.9$ & $440.0 \pm 0.0$ & $0.0$ \\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+Table~\ref{tab:p2p} and Fig.~\ref{fig:p2p} position SCOPE directly against established P2P protocols. Adding backtracking and one-hop tables lifts SCOPE SSR from $66.8\%$ (\emph{Greedy}) to $89.3\%$ (\emph{BT+1hop}) while halving hops ($9.62 \to 4.61$); adding the core-hub Bloom directory (\emph{CoreBloom}) further cuts hops to $3.97 \pm 0.15$ and query traffic to $4.95$ msgs ($336.0$~B/query) for only $16.3$~B/node/iter amortized control overhead ($162.8$~B/node per 10-iteration epoch). Against unstructured protocols, \emph{SCOPE-CoreBloom} achieves higher SSR than \emph{Gnutella-Flood} ($\mathrm{TTL}=5$: $80.1\%$) using $\mathbf{207.5\times}$ fewer messages and $\mathbf{195.8\times}$ fewer bytes per query, outperforms \emph{RW-4} ($13.5\%$, $78.5$ msgs), improves over \emph{GIA} by $+24.4$~pp SSR ($88.2\%$ vs.\ $63.8\%$) at $2.28\times$ fewer hops and $2.62\times$ fewer messages, and exceeds static \emph{BA+Greedy} by $+33.8$~pp SSR. Compared to structured \emph{Chord DHT}, \emph{CoreBloom} trades exact identifier lookup ($100\%$ vs.\ $88.2\%$ SSR) for slightly shorter hops ($3.97$ vs.\ $4.15$) and $\mathbf{28.2\%}$ lower steady-state control overhead ($316.0$ vs.\ $440.0$~B/node/iter even at $0\%$ Chord churn).
+
+\subsection{Measured Forwarding Throughput and Adversarial Isolation}\label{sec:exp_adv}
+
+\begin{figure*}[!t]
+\centering
+\includegraphics[width=0.95\textwidth]{figures/v2_fig_adversarial_throughput.pdf}
+\caption{Adversarial isolation and measured forwarding throughput ($N=500$, 5 seeds, 60 iterations): (a) mean malicious-to-honest degree across 5--30\% malicious ratios; (b) honest-link FNR comparing v1-style additive utility vs. SCOPE v2 at 20\% malicious; (c) actual delivered Mbps for honest hubs, honest leaves, and malicious peers at 20\% malicious.}
+\label{fig:adv_tp}
+\end{figure*}
+
+\begin{table*}[!t]
+\centering
+\caption{Adversarial Isolation and Measured Forwarding Throughput at 20\% Malicious Peers ($N=500$, 5 seeds, mean)}
+\label{tab:adv}
+\footnotesize
+\setlength{\tabcolsep}{4.3pt}
+\begin{tabular}{@{}llccccccccc@{}}
+\toprule
+\textbf{Attacker (20\%)} & \textbf{Variant} & \textbf{FPR (\%)} & \textbf{FNR$_H$ (\%)} & \textbf{$k_{m\to h}$} & \textbf{TTI} & \textbf{Max Deg.} & \textbf{Goodput} & \textbf{Hub / Leaf / Mal Mbps} & \textbf{CB SSR (\%)} \\
+\midrule
+Naive liar & v1-style & $2.65$ & $23.6$ & $7.85$ & $60.0$ & $234.6$ & $1.05\%$ & $0.04 / 0.01 / 0.00$ & $0.0$ \\
+           & \textbf{SCOPE v2} & $\mathbf{0.00}$ & $29.2$ & $\mathbf{0.29}$ & $\mathbf{25.2}$ & $\mathbf{44.8}$ & $\mathbf{83.98\%}$ & $\mathbf{2.68 / 0.11 / 0.00}$ & $\mathbf{95.0}$ \\
+\midrule
+Dropper (50\%) & v1-style & $1.35$ & $80.6$ & $4.11$ & $60.0$ & $246.4$ & $77.94\%$ & $3.42 / 0.15 / 0.25$ & $71.4$ \\
+               & \textbf{SCOPE v2} & $\mathbf{0.00}$ & $\mathbf{58.2}$ & $\mathbf{0.59}$ & $60.0$ & $\mathbf{43.4}$ & $\mathbf{92.46\%}$ & $\mathbf{3.09 / 0.13 / 0.05}$ & $\mathbf{93.5}$ \\
+\midrule
+Colluding Sybil & v1-style & $2.10$ & $24.2$ & $7.87$ & $60.0$ & $234.6$ & $42.96\%$ & $0.08 / 0.06 / 0.83$ & $0.0$ \\
+                & \textbf{SCOPE v2} & $\mathbf{0.05}$ & $\mathbf{2.4}$ & $\mathbf{0.03}$ & $\mathbf{9.8}$ & $\mathbf{41.8}$ & $\mathbf{99.90\%}$ & $\mathbf{3.44 / 0.13 / 0.50}$ & $\mathbf{92.7}$ \\
+\midrule
+Sleeper & v1-style & $2.00$ & $72.4$ & $5.54$ & $60.0$ & $236.8$ & $56.30\%$ & $2.64 / 0.10 / 0.12$ & $56.6$ \\
+        & \textbf{SCOPE v2} & $\mathbf{0.00}$ & $93.2$ & $\mathbf{1.40}$ & $60.0$ & $\mathbf{41.0}$ & $\mathbf{98.52\%}$ & $\mathbf{3.63 / 0.13 / 0.17}$ & $\mathbf{91.1}$ \\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+We evaluate four attacker models across $5\text{--}30\%$ malicious fractions (full 4-ratio table in Supplemental Material Table~S-I): \emph{naive liars} (advertise $3k+5$, drop $100\%$), \emph{intermittent droppers} (truthful degree, drop $50\%$), \emph{colluding Sybils} (mutual clique with fabricated $\hat{T}=1.0$, advertise $3k+5$, drop $70\%$ of honest traffic), and \emph{sleepers} (honest until step $10$ and $k \ge 10$, then black-hole). Table~\ref{tab:adv} and Fig.~\ref{fig:adv_tp} contrast \emph{SCOPE v2} directly against the \emph{v1-style} additive baseline ($\eta=0$, unilateral, no cross-check or quarantine) at $20\%$ malicious peers:
+\begin{itemize}
+    \item \textbf{Colluding Sybils:} Direct-only Beta-EWMA plus handshake verification collapses Sybil-to-honest exposure by $\mathbf{262\times}$ ($7.87 \to 0.03$ links; $\mathrm{FNR}_H = 2.4\%$, $\mathrm{TTI} = 9.8$), lifts packet goodput from $42.96\%$ to $\mathbf{99.90\%}$, and restores \emph{CoreBloom} SSR from $0.0\%$ to $\mathbf{92.7\%}$. Retained Sybil degree ($8.14$ total) and $0.50$~Mbps reflect purely internal clique forwarding (Table~S-I).
+    \item \textbf{Naive Liars \& Droppers:} Naive-liar goodput jumps from $1.05\%$ to $\mathbf{83.98\%}$ ($k_{m\to h}: 7.85 \to 0.29$, $0.00$~Mbps attacker throughput, SSR $0.0\% \to 95.0\%$). Truthful-degree droppers test pure Beta-EWMA without lie detection: $k_{m\to h}$ drops $4.11 \to 0.59$, malicious throughput falls $0.25 \to 0.05$~Mbps, and goodput rises to $92.46\%$.
+    \item \textbf{Sleepers \& Differential Service:} Honest hubs sustain $2.68\text{--}3.63$~Mbps versus $0.11\text{--}0.13$~Mbps for leaves, confirming real workload-driven tier separation. Sleepers stay largely dormant below $k_0=10$ ($\mathrm{FNR}_H = 93.2\%$, $k_{m\to h} = 1.40$, goodput $98.52\%$) until promoted. Honest FPR remains $0.00\text{--}0.05\%$ across all conditions. Notably, attacked \emph{CoreBloom} SSR ($91.1\text{--}95.0\%$) exceeds clean $N=500$ SSR ($88.2\%$) because quarantining $100$ attackers leaves a denser $400$-node honest core--periphery with fewer isolated leaf pairs.
+\end{itemize}
+
+\subsection{Random Churn vs. Targeted Hub Failures}\label{sec:exp_fail}
+
+\begin{figure*}[!t]
+\centering
+\includegraphics[width=0.90\textwidth]{figures/v2_fig_hub_failures.pdf}
+\caption{Resilience under random $10\%$ churn and targeted top-$5\%$/top-$10\%$ hub decapitation ($N=500$, 5 seeds): (a) giant component fraction after failure / 10 recovery steps; (b) lookup SSR (white tick marks immediate $t=0$ post-kill SSR before self-healing or stabilization).}
+\label{fig:failures}
+\end{figure*}
+
+\begin{table}[t]
+\centering
+\caption{Post-Failure GC (\%) and SSR (\%) at $t=0 \to t=10$ ($N=500$, 5 seeds)}
+\label{tab:failures}
+\footnotesize
+\setlength{\tabcolsep}{3.0pt}
+\begin{tabularx}{\columnwidth}{@{}>{\raggedright\arraybackslash}Xccc@{}}
+\toprule
+\textbf{Protocol} & \textbf{Random 10\%} & \textbf{Top-5\% Hubs} & \textbf{Top-10\% Hubs} \\
+\midrule
+SCOPE v2 (GC) & $87.0 \to 90.4$ & $16.2 \to 43.5$ & $1.4 \to 9.6$ \\
+SCOPE v2 (SSR) & $75.2 \to \mathbf{80.9}$ & $3.0 \to 19.3$ & $0.0 \to 2.0$ \\
+BA+Greedy (GC/SSR) & $99.8 / 52.6$ & $89.6 / 11.8$ & $66.9 / 3.7$ \\
+GIA (GC/SSR) & $99.1 / 61.2$ & $97.8 / 47.2$ & $92.5 / 29.0$ \\
+Chord (GC/SSR) & $100 / 100$ & $100 / 100$ & $100 / 100$ \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Table~\ref{tab:failures} and Fig.~\ref{fig:failures} reveal a critical architectural trade-off. Under \textbf{random $10\%$ churn}, \emph{SCOPE v2} heals within $10$ steps to $90.4\%$ GC, $3.24$ APL, and $\mathbf{80.9\%}$ SSR, surpassing static \emph{BA+Greedy} ($52.6\%$) and \emph{GIA} ($61.2\%$). Under \textbf{targeted hub decapitation}, however, because SCOPE's core spans $\approx 9.4\%$ of nodes ($\approx 47$ hubs), killing the top $5\%$ ($25$ hubs) drops GC to $16.2\%$ (healing to $43.5\%$, SSR $3.0\% \to 19.3\%$, beating BA+Greedy's $11.8\%$); killing the top $10\%$ removes \emph{the entire core}, shattering GC to $1.4\%$ ($9.6\%$ after $10$ steps, SSR $2.0\%$). By contrast, \emph{GIA} retains $92.5\%$ GC ($29.0\%$ SSR) via denser peripheral links, and degree-regular \emph{Chord} retains $100\%$ after finger rebuild (with no hub target). Adding mandatory leaf-to-leaf backup links ($k_{\min}^{\mathrm{leaf}} \ge 2$ on separate hub-free chords) directly addresses this weakness in future work.
+
+\subsection{Large-Scale Scaling (\texorpdfstring{$N=1\text{k--}10\text{k}$}{N=1k-10k}) and Container Prototype}\label{sec:exp_scale}
+
+\begin{table}[t]
+\centering
+\caption{SCOPE v2 Scaling ($N=1\text{k--}10\text{k}$, $\beta=2.0$, $k_{\max}^*=49$)}
+\label{tab:scale}
+\footnotesize
+\setlength{\tabcolsep}{3.0pt}
+\begin{tabularx}{\columnwidth}{@{}>{\raggedright\arraybackslash}Xccc@{}}
+\toprule
+\textbf{Metric} & \makecell{\textbf{1,000}\\(5 seeds, 60it)} & \makecell{\textbf{5,000}\\(3 seeds, 50it)} & \makecell{\textbf{10,000}\\(2 seeds, 50it)} \\
+\midrule
+Max degree ($\le 49$) & $40.2 \pm 0.4$ & $40.3 \pm 0.6$ & $41.0 \pm 0.0$ \\
+APL (init $\to$ final) & $5.54 \to 3.54$ & $8.04 \to 4.19$ & $9.57 \to 4.45$ \\
+APL reduction (\%) & $35.9 \pm 3.5$ & $47.7 \pm 4.2$ & $52.7 \pm 9.0$ \\
+Assortativity $r$ / BE $\rho$ & $-0.53 / 0.138$ & $-0.53 / 0.065$ & $-0.52 / 0.047$ \\
+CoreBloom SSR (\%) & $85.3 \pm 7.0$ & $56.7 \pm 9.1$ & $53.0 \pm 2.8$ \\
+Hops / msgs per query & $5.16 / 6.62$ & $9.55 / 13.31$ & $11.09 / 14.75$ \\
+Gossip+swap B/n/it & $302.4 \pm 6.0$ & $309.0 \pm 5.3$ & $309.9 \pm 2.8$ \\
+Bloom epoch B/n & $294.7$ & $1{,}323.6$ & $2{,}669.7$ \\
+Runtime (s) / RSS (MiB) & $7.98 / 115.7$ & $23.99 / 274.4$ & $52.10 / 465.6$ \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Table~\ref{tab:scale} validates SCOPE v2 up to $N=10{,}000$ peers (honest isolation $= 0.0$ across all runs). Three systems findings stand out: (i) \textbf{constant control scaling}: because $k_{\max} \le 49$ and ego-BC is strictly local, gossip+swap traffic remains virtually flat ($302.4 \to 309.9$~B/node/iter) across a $10\times$ jump in $N$, finishing $N=10{,}000$ in $52.1$~s and $465.6$~MiB RSS; (ii) \textbf{APL and SSR gains}: APL drops by $35.9\text{--}52.7\%$ with $r \approx -0.52$, and \emph{CoreBloom} maintains $53.0\text{--}85.3\%$ SSR (substantially above unguided walks); and (iii) \textbf{transparent directory scaling limit}: all-to-all core-Bloom broadcast grows linearly with core size ($|C| \approx 8\%$ of $N$), from $294.7$ to $2{,}669.7$~B/node/epoch ($267$~B/node/iter at 10-iter epochs), while $\rho$ drops to $0.047$ as fixed 50-step horizons dilute density. Hierarchical Bloom trees are therefore necessary beyond $N \approx 10^4$.
+
+\begin{table}[t]
+\centering
+\caption{Containerized Prototype Benchmark (Earlier Tracker-Assisted v1 TCP Stack, 20 Queries/Size, Single-Host Bridge)}
+\label{tab:proto}
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{tabularx}{\columnwidth}{@{}>{\raggedright\arraybackslash}Xccc@{}}
+\toprule
+\textbf{Metric} & \textbf{75 nodes} & \textbf{100 nodes} & \textbf{150 nodes} \\
+\midrule
+Latency mean / p95 (ms) & $0.006 / 0.015$ & $0.006 / 0.017$ & $0.024 / 0.077$ \\
+Hops / TCP frames per qry & $2.00 / 4.00$ & $1.88 / 3.88$ & $2.50 / 4.50$ \\
+CPU load (\%) / RAM (MB) & $3.56 / 36.3$ & $4.28 / 41.9$ & $4.70 / 44.8$ \\
+10\% kill recovery (s) & $0.38$ & $0.50$ & $0.75$ \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Finally, Table~\ref{tab:proto} retains our live Docker deployment measurements ($75\text{--}150$ Python/TCP containers on one virtual bridge; stack diagram in Supplemental Material Fig.~S-2). Resource footprint remains light ($3.56\text{--}4.70\%$ CPU, $36.3\text{--}44.8$~MB RAM, $0.38\text{--}0.75$~s random-kill recovery). We explicitly note that these container runs executed the earlier tracker-assisted v1 daemon without wide-area WAN latency; porting the oracle-free ego-BC and \emph{CoreBloom} runtime into multi-host Docker/WAN tests remains immediate future work.
+
+%%=============================================================%%
+%% 6. CONCLUSION                                               %%
+%%=============================================================%%
+\section{Conclusion and Future Work}\label{sec:conclusion}
+
+SCOPE demonstrates that decentralized P2P overlay optimization can replace global oracles and flooding with lightweight, game-theoretically grounded local control. Combining one-hop egocentric betweenness ($\rho_s = 0.956\text{--}0.972$), bilateral convex-cost admission ($k_{\max}^* = 49, 37, 30$ with zero violations vs.\ $257$-degree unilateral star collapse), multiplicative optimistic Beta-EWMA reputation, handshake degree verification, and core-hub Bloom lookup establishes an exact potential subgame ($0$ decreases across $4{,}347$ moves) and elevates unstructured lookup SSR to $88.2\%$ at $3.97$ hops ($207.5\times$ fewer messages than Gnutella flooding, $28.2\%$ less steady-state control overhead than Chord). Under $20\%$ malicious peers, SCOPE holds honest isolation at $0.00\text{--}0.05\%$, boosts forwarding goodput to $84.0\text{--}99.9\%$, and slashes Sybil-to-honest exposure $262\times$ ($7.87 \to 0.03$), while scaling gossip+swap traffic flat at $302\text{--}310$~B/node/iter through $N=10{,}000$. Two clear limits guide future work: (1) adding leaf-to-leaf backup chords to mitigate targeted top-$5\%/10\%$ hub decapitation, and (2) replacing all-to-all core-Bloom broadcasts with hierarchical summary trees and multi-host WAN container deployments of the v2 runtime.
+
+\FloatBarrier
+
+%%=============================================================%%
+%% ACKNOWLEDGMENT                                              %%
+%%=============================================================%%
+\section*{Acknowledgment}
+
+No external financial support was received for this study, and the authors declare no competing interests. Simulation engines (\texttt{src/scope\_v2.py}), protocol baselines, reproducible experiment scripts, Docker configurations, and CSV datasets are publicly available at \url{https://github.com/Mayank08082004/SCOPE}.
+
+%%=============================================================%%
+%% REFERENCES                                                  %%
+%%=============================================================%%
+\bibliographystyle{IEEEtran}
+\bibliography{sn-bibliography}
+
+\end{document}

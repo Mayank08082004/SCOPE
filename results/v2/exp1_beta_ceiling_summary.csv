@@ -1,0 +1,4 @@
+beta,k_cap,n_seeds,max_deg_mean,max_deg_std,peak_max_deg_mean,peak_max_deg_std,violates_cap_mean,violates_cap_std,core_frac_pct_mean,core_frac_pct_std,apl_mean,apl_std,apl_red_pct_mean,apl_red_pct_std,cc_mean,cc_std,assortativity_mean,assortativity_std,cp_rho_mean,cp_rho_std,cb_ssr_mean,cb_ssr_std,cb_hops_mean,cb_hops_std,gossip_swap_b_mean,gossip_swap_b_std,bloom_epoch_b_mean,bloom_epoch_b_std
+2.0,49,5,40.0,0.0,40.0,0.0,0.0,0.0,9.44,0.5367,3.2905,0.0165,29.838,1.7302,0.063,0.005,-0.5865,0.0336,0.1889,0.0048,89.7,4.3675,3.8962,0.0977,299.754,7.8895,162.78,16.6581
+2.5,37,5,30.4,0.5477,30.4,0.5477,0.0,0.0,11.96,0.7537,3.4286,0.0146,26.894,1.6774,0.0385,0.0018,-0.3969,0.0532,0.1638,0.0033,88.0,1.6956,4.731,0.2202,267.912,10.8776,226.66,24.1028
+3.0,30,5,24.0,0.7071,24.0,0.7071,0.0,0.0,14.68,0.6099,3.5265,0.0153,24.796,2.1548,0.0294,0.0033,-0.2421,0.033,0.1432,0.0015,86.0,3.8891,4.2816,0.2373,247.44,4.6026,288.9,22.8962
